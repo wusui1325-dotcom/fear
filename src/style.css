@@ -47,6 +47,16 @@ html, body, #app {
   display: none !important;
 }
 
+/* Hardcore No-Hints Mode (Nightmare / Abyss) */
+body.no-hints-mode #emf-row,
+body.no-hints-mode #radar-wrap,
+body.no-hints-mode #btn-map-toggle,
+body.no-hints-mode #threat-arc-wrap,
+body.no-hints-mode #desktop-hints,
+body.no-hints-mode #toast-msg {
+  display: none !important;
+}
+
 /* ===== Atmospheric Overlays ===== */
 .overlay-fx {
   position: fixed;
@@ -659,6 +669,10 @@ body.touch-mode .hud-vitals {
   gap: 4px;
 }
 
+body.touch-mode.no-hints-mode .hud-vitals {
+  top: calc(var(--safe-t) + 86px);
+}
+
 /* ===== Modals ===== */
 .screen-modal {
   position: fixed;
@@ -955,6 +969,7 @@ body.touch-mode .hud-vitals {
   .emf-row { margin-top: 4px; padding-top: 4px; }
   .radar-wrap { width: 86px; top: calc(var(--safe-t) + 74px); }
   body.touch-mode .hud-vitals { top: calc(var(--safe-t) + 92px); width: 154px; padding: 5px 8px; }
+  body.touch-mode.no-hints-mode .hud-vitals { top: calc(var(--safe-t) + 68px); }
   .joystick-base { width: 102px; height: 102px; left: calc(var(--safe-l) + 18px); bottom: calc(var(--safe-b) + 14px); }
   .joystick-stick { width: 42px; height: 42px; }
   .touch-actions { right: calc(var(--safe-r) + 16px); bottom: calc(var(--safe-b) + 14px); gap: 7px; }

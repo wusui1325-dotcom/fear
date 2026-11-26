@@ -41,7 +41,6 @@ export class HorrorGame {
     this.ambientLight = null;
     this.jsFaceLight = null;
 
-    // Player runtime state
     this.playerPos = new THREE.Vector3();
     this.eyeHeight = 1.65;
     this.bobTime = 0;
@@ -60,7 +59,6 @@ export class HorrorGame {
     this.activeFlares = [];
     this.adrenalineTimer = 0;
 
-    // Cinematic Jumpscare State (Dead Freeze -> Sudden Whip-Left -> 3D Bloody Lunge)
     this.jsTime = 0;
     this.jsBaseYaw = 0;
     this.jsBasePitch = 0;
@@ -68,7 +66,6 @@ export class HorrorGame {
     this.jsScreamed = false;
     this.jsDemoMode = false;
 
-    // Immersion & Horror Event state
     this.visitedRooms = new Set();
     this.heartbeatTimer = 0;
     this.breathTimer = 0;
@@ -82,7 +79,6 @@ export class HorrorGame {
     this.explored = new Uint8Array(GRID_W * GRID_H);
     this.currentTarget = null;
 
-    // UI Elements
     this.hudEl = document.getElementById('hud');
     this.hudRoom = document.getElementById('hud-room');
     this.hudObj = document.getElementById('hud-objective');
@@ -150,6 +146,11 @@ export class HorrorGame {
 
   isPeaceful() {
     return this.difficulty === 'peaceful';
+  }
+
+  // Nightmare (normal/hard) and Abyss remove ALL hints, radar, EMF, threat arcs & toast tips!
+  isNoHintsMode() {
+    return this.difficulty === 'normal' || this.difficulty === 'abyss';
   }
 
   _initRenderer() {
@@ -274,7 +275,9 @@ export class HorrorGame {
     this.difficulty = difficulty || this.difficulty;
     this.jsDemoMode = false;
     const peaceful = this.isPeaceful();
+    const noHints = this.isNoHintsMode();
     document.body.classList.toggle('peaceful-mode', peaceful);
+    document.body.classList.toggle('no-hints-mode', noHints);
     this.audio.startAmbient(peaceful);
 
     this._setupWorld(peaceful);
@@ -296,7 +299,7 @@ export class HorrorGame {
     this.blackoutTimer = 0;
     this.visitedRooms = new Set(['lobby', 'corridor']);
     this.lowBatWarned = false;
-    this.introWarned = peaceful;
+    this.introWarned = peaceful || noHints;
     this.explored.fill(0);
 
     this.state = 'PLAYING';
@@ -316,21 +319,29 @@ export class HorrorGame {
     this._updateObjectiveUI();
     this._updateFlareUI();
     this._updateEmfUI(Infinity, 'PATROL');
-    this.showToast(peaceful ? this.t().toastStartPeaceful : this.t().toastStart, 4.5);
+    if (!noHints) {
+      this.showToast(peaceful ? this.t().toastStartPeaceful : this.t().toastStart, 4.5);
+    }
   }
 
-  // Title Screen Demo: completely normal frozen corridor view -> sudden violent whip-left + bloody lunge!
+  // Title Screen Demo: shows normal active HUD + buttons during freeze, then sudden whip-left lunge!
   playJumpscareDemo() {
     this.audio.init();
     this.audio.stopAmbient();
     document.body.classList.remove('peaceful-mode');
+    document.body.classList.add('no-hints-mode');
     this.difficulty = 'normal';
     this._setupWorld(false);
 
     document.getElementById('menu-screen').classList.add('hidden');
     document.getElementById('pause-screen').classList.add('hidden');
     document.getElementById('end-screen').classList.add('hidden');
-    this.hudEl.classList.add('hidden');
+
+    // Keep HUD & touch controls visible during the 0.85s Beat 1 freeze so it looks 100% like real gameplay!
+    this.hudEl.classList.remove('hidden');
+    this.hudRoom.textContent = this.t().rooms.corridor;
+    this._updateObjectiveUI();
+    this._updateFlareUI();
 
     const demoSpot = gridToWorld(12, 18);
     this.playerPos.set(demoSpot.x, 0, demoSpot.z);
@@ -364,7 +375,7 @@ export class HorrorGame {
     this.audio.stopAmbient();
     this.controls.setEnabled(false);
     this.controls.exitDesktopLock();
-    document.body.classList.remove('peaceful-mode');
+    document.body.classList.remove('peaceful-mode', 'no-hints-mode');
     this.hudEl.classList.add('hidden');
     this.lockerOverlay.classList.add('hidden');
     this.jumpscareOverlay.classList.add('hidden');
@@ -433,11 +444,13 @@ export class HorrorGame {
   }
 
   toggleRadar() {
+    if (this.isNoHintsMode()) return;
     this.radarVisible = !this.radarVisible;
     this.radarWrap.classList.toggle('hidden', !this.radarVisible);
   }
 
   showToast(msg, duration = 3.8) {
+    if (this.isNoHintsMode()) return;
     this.toastEl.textContent = msg;
     this.toastEl.classList.remove('hidden');
     this.toastTimer = duration;
@@ -571,10 +584,7 @@ export class HorrorGame {
     }
   }
 
-  // ===== ZERO-TELL DEAD FREEZE -> SUDDEN WHIP-LEFT -> BLOODY 3D OPEN-MAW LUNGE =====
-  // Beat 1 (0.00-0.85s): Frozen at exact original position & angle, 100% normal calm screen, zero weird cues!
-  // Beat 2 (0.85-0.99s): Sudden piercing shriek + violent whip turn LEFT straight into monster!
-  // Beat 3 (0.99-2.18s): Bloody 3D monster with wide-open jaw & claws lunges straight into camera!
+  // ===== ZERO-TELL DEAD FREEZE (KEEPING CURRENT HUD, BUTTONS & FX) -> SUDDEN WHIP-LEFT -> 3D BLOODY LUNGE =====
   _triggerJumpscare(isDemo = false) {
     this.state = 'JUMPSCARE';
     this.jsDemoMode = isDemo;
@@ -582,27 +592,23 @@ export class HorrorGame {
     this.jsScreamed = false;
     this.jsBaseYaw = this.controls.yaw;
     this.jsBasePitch = this.controls.pitch;
-    this.jsTargetLeftYaw = this.jsBaseYaw + 1.02; // ~58 deg to the LEFT
+    this.jsTargetLeftYaw = this.jsBaseYaw + 1.02;
 
     if (this.hiddenLocker) {
       this.hiddenLocker.mesh.visible = true;
       this.hiddenLocker = null;
     }
 
-    // Keep screen completely clean and normal during Beat 1 freeze (zero danger tint, zero glitch!)
-    this.hudEl.classList.add('hidden');
+    // Preserve current HUD, touch buttons, and active screen effects during Beat 1 freeze!
     this.lockerOverlay.classList.add('hidden');
     this.jumpscareOverlay.classList.add('hidden');
-    this.threatArcWrap.style.opacity = '0';
-    this.dangerOverlay.style.opacity = '0';
-    this.scanlineOverlay.classList.remove('glitch');
-    this.controls.setEnabled(false);
+    this.controls.setEnabled(false, true); // Lock input while KEEPING touch buttons visible!
     this.controls.exitDesktopLock();
 
     this.audio.stopAmbient();
     if (this.jsFaceLight) this.jsFaceLight.intensity = 0;
 
-    // Hide monster during Beat 1 so nothing weird (not even red aura) appears on the normal screen!
+    // Keep monster hidden during Beat 1 so nothing abnormal appears before the sudden whip-left
     const leftDir = new THREE.Vector3(-Math.sin(this.jsTargetLeftYaw), 0, -Math.cos(this.jsTargetLeftYaw));
     this.monster.mesh.visible = false;
     this.monster.mesh.position.set(
@@ -622,21 +628,23 @@ export class HorrorGame {
     this.camera.rotation.order = 'YXZ';
 
     if (t < 0.85) {
-      // BEAT 1: Completely still at original position & original facing angle — zero weird visuals/audio!
+      // BEAT 1: Dead still at original position & angle, retaining current HUD/buttons/effects untouched
       this.camera.rotation.y = this.jsBaseYaw;
       this.camera.rotation.x = this.jsBasePitch;
       this.camera.rotation.z = 0;
 
-      // Steady normal flashlight straight ahead
       this.flashlight.position.copy(this.camera.position);
       const lookDir = new THREE.Vector3(0, 0, -6).applyEuler(this.camera.rotation);
       this.flashTarget.position.copy(this.camera.position).add(lookDir);
-      this.flashlight.intensity = 34;
-      this.flashFill.intensity = 3.0;
+      this.flashlight.intensity = this.flashlightOn ? 34 : 0;
+      this.flashFill.intensity = this.flashlightOn ? 3.0 : 0;
     } else if (t < 0.99) {
       // BEAT 2: SUDDEN PIERCING SHRIEK + VIOLENT WHIP TURN STRAIGHT LEFT!
       if (!this.jsScreamed) {
         this.jsScreamed = true;
+        this.hudEl.classList.add('hidden');
+        this.controls.setEnabled(false, false);
+        this.threatArcWrap.style.opacity = '0';
         this.monster.mesh.visible = true;
         if (this.handFlashlight) this.handFlashlight.visible = false;
         this.audio.playJumpscare();
@@ -767,6 +775,7 @@ export class HorrorGame {
   }
 
   _updateEmfUI(monsterDist, monsterState) {
+    if (this.isNoHintsMode()) return;
     const tr = this.t();
     this.emfRow.classList.remove('warn', 'danger', 'peaceful');
 
@@ -861,7 +870,7 @@ export class HorrorGame {
   }
 
   _drawRadar(monsterDist, nowSec) {
-    if (!this.radarVisible) return;
+    if (!this.radarVisible || this.isNoHintsMode()) return;
     const ctx = this.radarCtx;
     const w = this.radarCanvas.width;
     const h = this.radarCanvas.height;
@@ -948,6 +957,8 @@ export class HorrorGame {
 
     this.elapsedTime += dt;
     this.hudTimer.textContent = this._formatTime(this.elapsedTime);
+
+    const noHints = this.isNoHintsMode();
 
     if (!this.introWarned && this.elapsedTime > 3.2 && this.monster) {
       this.introWarned = true;
@@ -1061,7 +1072,7 @@ export class HorrorGame {
     this.dangerOverlay.style.opacity = String((terror * 0.85).toFixed(3));
     this.scanlineOverlay.classList.toggle('glitch', terror > 0.5 || mState === 'CHASE' || this.blackoutTimer > 0);
 
-    if (this.monster && mDist < 22) {
+    if (!noHints && this.monster && mDist < 22) {
       const dx = this.monster.position.x - this.playerPos.x;
       const dz = this.monster.position.z - this.playerPos.z;
       const worldAngle = Math.atan2(-dx, -dz);
@@ -1122,7 +1133,7 @@ export class HorrorGame {
       }
     }
 
-    if (this.monster && mDist < 19) {
+    if (!noHints && this.monster && mDist < 19) {
       this.sonarPingTimer -= dt;
       if (this.sonarPingTimer <= 0) {
         const inten = Math.max(0.15, 1 - mDist / 19);
@@ -1183,7 +1194,7 @@ export class HorrorGame {
     this.hudRoom.textContent = tr.rooms[roomKey] || tr.rooms.corridor;
     if (!this.visitedRooms.has(roomKey)) {
       this.visitedRooms.add(roomKey);
-      if (tr.roomIntros[roomKey] && this.toastTimer <= 0.4) {
+      if (!noHints && tr.roomIntros[roomKey] && this.toastTimer <= 0.4) {
         this.showToast(tr.roomIntros[roomKey], 4.6);
       }
     }

@@ -18,6 +18,7 @@ export class UnifiedControls {
     this.touchModeSetting = 'auto';
     this.pointerLocked = false;
     this.enabled = false;
+    this.forceKeepTouchVisible = false;
 
     this.joyTouchId = null;
     this.joyCenter = { x: 0, y: 0 };
@@ -40,8 +41,9 @@ export class UnifiedControls {
     this.applyTouchVisibility();
   }
 
-  setEnabled(flag) {
+  setEnabled(flag, keepTouchVisible = false) {
     this.enabled = flag;
+    this.forceKeepTouchVisible = !flag && keepTouchVisible;
     if (!flag) {
       this.keys.clear();
       this.joyX = 0;
@@ -70,7 +72,8 @@ export class UnifiedControls {
     const show = this.shouldShowTouch();
     document.body.classList.toggle('touch-mode', show);
     if (this.touchControlsEl) {
-      this.touchControlsEl.classList.toggle('hidden', !(show && this.enabled));
+      const visible = show && (this.enabled || this.forceKeepTouchVisible);
+      this.touchControlsEl.classList.toggle('hidden', !visible);
     }
   }
 
@@ -165,7 +168,6 @@ export class UnifiedControls {
       this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch));
     });
 
-    // Virtual Joystick
     this.joyZone.addEventListener('touchstart', (e) => {
       if (!this.enabled) return;
       e.preventDefault();
@@ -203,7 +205,6 @@ export class UnifiedControls {
     this.joyZone.addEventListener('touchend', endJoy, { passive: false });
     this.joyZone.addEventListener('touchcancel', endJoy, { passive: false });
 
-    // Touch Camera Look
     this.lookZone.addEventListener('touchstart', (e) => {
       if (!this.enabled) return;
       e.preventDefault();
