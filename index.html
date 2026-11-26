@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>WARD 09: LAST BREATH | 第九病房：最後的呼吸</title>
-  <meta name="description" content="3D第一人稱心理恐怖逃離遊戲。探索停電的聖裘德療養院地下第九病房，在無面看護者的追獵下收集能源核心並逃出生天。" />
+  <meta name="description" content="3D第一人稱心理恐怖逃離遊戲。探索停電的聖裘德療養院地下第九病房，在無面看護者的追獵下收集關鍵逃生零件並逃出生天。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090c'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23d92626' stroke-width='4'/%3E%3Ccircle cx='25' cy='29' r='3' fill='%23ff3b3b'/%3E%3Ccircle cx='39' cy='29' r='3' fill='%23ff3b3b'/%3E%3Cpath d='M23 41 Q32 36 41 41' stroke='%23d92626' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -30,24 +30,63 @@
       </div>
       <div class="locker-hint" id="locker-hint-btn" data-i18n="lockerHint">正在屏息躲藏 — 按 [E] 或點擊離開</div>
     </div>
+
+    <!-- High-Impact Full-Screen Jumpscare Overlay -->
     <div id="jumpscare-overlay" class="overlay-fx hidden">
       <div class="jumpscare-flash"></div>
+      <div class="jumpscare-face-wrap">
+        <svg id="jumpscare-face" viewBox="0 0 400 480" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="maskGrad" cx="50%" cy="42%" r="55%">
+              <stop offset="0%" stop-color="#f5efe2"/>
+              <stop offset="65%" stop-color="#b8aa96"/>
+              <stop offset="100%" stop-color="#2a1916"/>
+            </radialGradient>
+            <filter id="glowRed">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Cracked Porcelain Restraint Mask -->
+          <path d="M200 26 C110 26 62 104 68 208 C74 316 112 438 200 456 C288 438 326 316 332 208 C338 104 290 26 200 26 Z" fill="url(#maskGrad)" stroke="#120909" stroke-width="8"/>
+          <!-- Deep Mask Cracks -->
+          <path d="M128 54 L152 126 L136 168 L168 214" fill="none" stroke="#180707" stroke-width="4.5"/>
+          <path d="M276 62 L248 134 L270 182" fill="none" stroke="#180707" stroke-width="4"/>
+          <path d="M198 30 L205 112 L192 152" fill="none" stroke="#180707" stroke-width="3.5"/>
+          <path d="M90 260 L146 284 L122 355" fill="none" stroke="#2c0808" stroke-width="3.5"/>
+          <!-- Hollow Bleeding Eye Sockets -->
+          <ellipse cx="142" cy="186" rx="40" ry="30" fill="#040101" transform="rotate(-8 142 186)"/>
+          <ellipse cx="258" cy="186" rx="40" ry="30" fill="#040101" transform="rotate(8 258 186)"/>
+          <!-- Blood Tears -->
+          <path d="M126 212 Q122 276 130 330" stroke="#7f0b0b" stroke-width="11" stroke-linecap="round" fill="none" opacity="0.9"/>
+          <path d="M150 214 Q154 256 146 294" stroke="#640808" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.85"/>
+          <path d="M270 212 Q278 282 266 342" stroke="#7f0b0b" stroke-width="12" stroke-linecap="round" fill="none" opacity="0.9"/>
+          <!-- Piercing Glowing Crimson Pupils -->
+          <circle cx="142" cy="186" r="9" fill="#ff1e1e" filter="url(#glowRed)"/>
+          <circle cx="142" cy="186" r="3.5" fill="#ffffff"/>
+          <circle cx="258" cy="186" r="9" fill="#ff1e1e" filter="url(#glowRed)"/>
+          <circle cx="258" cy="186" r="3.5" fill="#ffffff"/>
+          <!-- Unhinged Gaping Screaming Maw -->
+          <path d="M122 292 Q200 264 278 292 C294 346 276 426 200 434 C124 426 106 346 122 292 Z" fill="#050000" stroke="#450a0a" stroke-width="6"/>
+          <!-- Jagged Teeth -->
+          <path d="M134 296 L146 332 L158 294 L172 336 L186 292 L200 340 L214 292 L228 336 L242 294 L254 332 L266 296" fill="#d6ccb8" stroke="#1f1410" stroke-width="2"/>
+          <path d="M142 406 L156 368 L170 412 L185 370 L200 414 L215 370 L230 412 L244 368 L258 406" fill="#c7bca8" stroke="#1f1410" stroke-width="2"/>
+        </svg>
+      </div>
     </div>
 
     <!-- In-Game HUD -->
     <div id="hud" class="hidden">
-      <!-- Top Bar -->
       <div class="hud-top">
         <div class="hud-objective-box">
           <div class="hud-room-tag" id="hud-room">B3 入口大廳</div>
-          <div class="hud-objective" id="hud-objective">收集能源核心 (0 / 4)</div>
+          <div class="hud-objective" id="hud-objective">收集 4 項關鍵逃生零件 (0 / 4)</div>
           <div class="hud-cells" id="hud-cells">
             <span class="cell-dot"></span>
             <span class="cell-dot"></span>
             <span class="cell-dot"></span>
             <span class="cell-dot"></span>
           </div>
-          <!-- EMF Threat Sensor -->
           <div class="emf-row" id="emf-row">
             <span class="emf-label" id="emf-label">EMF 安全</span>
             <div class="emf-bars" id="emf-bars">
@@ -77,30 +116,30 @@
 
       <!-- Radar / Blueprint Minimap -->
       <div id="radar-wrap" class="radar-wrap">
-        <canvas id="radar-canvas" width="144" height="144"></canvas>
+        <canvas id="radar-canvas" width="150" height="150"></canvas>
         <div class="radar-label" id="radar-status">SCANNER</div>
       </div>
 
-      <!-- 360 Directional Threat Indicator around Center -->
+      <!-- 360 Directional Threat Arc -->
       <div id="threat-arc-wrap" class="threat-arc-wrap">
         <svg viewBox="0 0 120 120" width="120" height="120">
           <path d="M 32 14 A 52 52 0 0 1 88 14" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
         </svg>
       </div>
 
-      <!-- Center Crosshair & Interact Prompt -->
+      <!-- Crosshair & Interact Prompt -->
       <div id="crosshair" class="crosshair">
         <div class="crosshair-dot"></div>
       </div>
       <button id="interact-prompt" class="interact-prompt hidden" type="button">
         <span class="prompt-key" id="prompt-key">E</span>
-        <span class="prompt-text" id="prompt-text">拾取能源核心</span>
+        <span class="prompt-text" id="prompt-text">拾取物品</span>
       </button>
 
-      <!-- Status Toast / Narrative Subtitles -->
+      <!-- Narrative / Status Subtitles -->
       <div id="toast-msg" class="toast-msg hidden"></div>
 
-      <!-- Bottom Vital Bars -->
+      <!-- Bottom Vitals + Flare Counter -->
       <div class="hud-vitals">
         <div class="vital-row">
           <span class="vital-label" data-i18n="hudBattery">電量</span>
@@ -112,12 +151,15 @@
           <div class="vital-bar"><div class="vital-fill stamina-fill" id="bar-stamina"></div></div>
           <span class="vital-val" id="val-stamina">100%</span>
         </div>
-        <div class="hud-stance" id="hud-stance"></div>
+        <div class="hud-item-row">
+          <span class="flare-chip" id="hud-flares">信號彈 [Q] × 2</span>
+          <span class="hud-stance" id="hud-stance"></span>
+        </div>
       </div>
 
       <!-- Desktop Keybind Hint -->
       <div class="desktop-hints" id="desktop-hints" data-i18n="desktopHints">
-        WASD 移動 · Shift 衝刺 · C 蹲下 · F 手電筒 · E 互動/躲藏 · M 雷達 · ESC 暫停
+        WASD 移動 · Shift 衝刺 · C 蹲下 · F 電筒 · Q 信號彈 · E 互動/躲藏 · M 雷達 · ESC 暫停
       </div>
 
       <!-- Mobile Touch Controls -->
@@ -131,10 +173,16 @@
         <div id="look-zone" class="look-zone"></div>
 
         <div class="touch-actions">
-          <button id="tbtn-interact" class="tbtn tbtn-interact" aria-label="Interact">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
-            <span data-i18n="btnInteract">互動</span>
-          </button>
+          <div class="touch-top-action-row">
+            <button id="tbtn-flare" class="tbtn tbtn-flare" aria-label="Flare">
+              <span class="flare-badge" id="tbtn-flare-cnt">2</span>
+              <span data-i18n="btnFlare">信號彈</span>
+            </button>
+            <button id="tbtn-interact" class="tbtn tbtn-interact" aria-label="Interact">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+              <span data-i18n="btnInteract">互動</span>
+            </button>
+          </div>
           <div class="touch-action-row">
             <button id="tbtn-light" class="tbtn tbtn-small active" aria-label="Flashlight">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/></svg>
@@ -165,7 +213,7 @@
         <h1 class="game-title">WARD 09</h1>
         <p class="game-subtitle" data-i18n="subtitle">第九病房：最後的呼吸</p>
         <p class="game-desc" data-i18n="menuDesc">
-          停電警報響起，緊急閘門已封鎖。尋找 4 枚能源核心重啟出口，善用金屬儲物櫃躲藏，別讓「無面看護者」聽見你的腳步。
+          你是夜班救護員林默，接獲封存多年的地下第九病房求救訊號後，電梯鋼索被蓄意斬斷。深入手術室、太平間、鍋爐房與院長室，集齊 4 項逃生零件，善用信號彈與 12 座金屬儲物櫃躲避「09號實驗體」。
         </p>
 
         <div class="menu-section">
@@ -177,7 +225,7 @@
             </button>
             <button class="diff-btn" data-diff="story">
               <strong data-i18n="diffStory">探索</strong>
-              <span data-i18n="diffStorySub">較低威脅 · 沉浸體驗</span>
+              <span data-i18n="diffStorySub">較低威脅 · 沉浸劇情</span>
             </button>
             <button class="diff-btn active" data-diff="normal">
               <strong data-i18n="diffNormal">噩夢</strong>
@@ -247,7 +295,7 @@
       </div>
     </div>
 
-    <!-- End Game Screen (Victory or Caught) -->
+    <!-- End Game Screen -->
     <div id="end-screen" class="screen-modal hidden">
       <div class="menu-card compact-card">
         <div class="end-badge" id="end-badge">ESCAPED</div>

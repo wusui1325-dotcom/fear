@@ -1,12 +1,12 @@
 export const TRANSLATIONS = {
   zh: {
     subtitle: '第九病房：最後的呼吸',
-    menuDesc: '停電警報響起，緊急閘門已封鎖。尋找 4 枚能源核心重啟出口，善用金屬儲物櫃躲藏，別讓「無面看護者」聽見你的腳步。',
+    menuDesc: '你是夜班救護員林默，接獲封存多年的地下第九病房求救訊號後，電梯鋼索被蓄意斬斷。深入手術室、太平間、鍋爐房與院長室，集齊 4 項逃生零件，善用信號彈與 12 座金屬儲物櫃躲避「09號實驗體」。',
     selectDifficulty: '選擇模式與難度',
     diffPeaceful: '和平 (全亮)',
     diffPeacefulSub: '無怪物 · 全場照明自由探索',
     diffStory: '探索',
-    diffStorySub: '較低威脅 · 沉浸體驗',
+    diffStorySub: '較低威脅 · 沉浸劇情',
     diffNormal: '噩夢',
     diffNormalSub: '標準追獵 · 推薦遊玩',
     diffAbyss: '深淵',
@@ -17,11 +17,13 @@ export const TRANSLATIONS = {
     noRecord: '尚無逃脫紀錄',
     hudBattery: '電量',
     hudStamina: '體力',
-    desktopHints: 'WASD 移動 · Shift 衝刺 · C 蹲下 · F 手電筒 · E 互動/躲藏 · M 雷達 · ESC 暫停',
+    desktopHints: 'WASD 移動 · Shift 衝刺 · C 蹲下 · F 電筒 · Q 信號彈 · E 互動/躲藏 · M 雷達 · ESC 暫停',
     btnInteract: '互動',
     btnLight: '電筒',
     btnCrouch: '蹲下',
     btnSprint: '衝刺',
+    btnFlare: '信號彈',
+    flareHud: (n) => `信號彈 [Q] × ${n}`,
     lockerHint: '正在屏息躲藏 — 按 [E] 或點擊離開',
     pauseTitle: '已暫停',
     optSens: '視角靈敏度',
@@ -36,90 +38,121 @@ export const TRANSLATIONS = {
     btnResume: '繼續逃離',
     btnRestart: '重新開始',
     btnMainMenu: '返回主畫面',
-    btnCloseNote: '收起紙條',
+    btnCloseNote: '收起檔案',
     btnPlayAgain: '再次挑戰',
-    objCollect: (n, total) => `收集能源核心 (${n} / ${total})`,
-    objEscape: '電力已恢復！衝回入口大廳逃離！',
+    objCollect: (n, total) => `收集關鍵逃生零件 (${n} / ${total})`,
+    objEscape: '緊急電力已恢復！衝回入口大廳開啟防爆門！',
     emfPeaceful: '和平模式 · 安全',
     emfSafe: 'EMF 穩定 · 遠處巡邏中',
-    emfNear: 'EMF 異常 · 怪物正在附近！',
+    emfNear: 'EMF 異常 · 09號正在附近！',
     emfHunt: '警告！無面看護者正在追獵你！',
-    stanceCrouch: '潛行模式 (腳步靜音)',
+    emfStunned: '信號彈致盲！怪物暫時硬直！',
+    stanceCrouch: '潛行模式 (靜音)',
     stanceSprint: '衝刺中 (高噪音)',
     stanceHidden: '躲藏於儲物櫃內',
-    stanceLightOff: '電筒已關閉 (低能見度)',
-    stancePeaceful: '和平全亮模式 (無限電量)',
-    promptCell: '拾取能源核心',
-    promptBattery: '拾取備用電池',
-    promptNote: '閱讀殘留病歷',
+    stanceLightOff: '電筒已關',
+    stanceAdrenaline: '腎上腺素爆發！',
+    stancePeaceful: '和平全亮模式',
+    partNames: {
+      capacitor: '高壓電容 (手術室)',
+      cryo: '低溫冷卻核心 (太平間)',
+      valve: '備用啟動閥 (鍋爐房)',
+      keycard: '院長主控金鑰 (院長室)'
+    },
+    promptPart: (name) => `取得 ${name}`,
+    promptBattery: '拾取備用電池 (+45%)',
+    promptFlare: '拾取緊急信號彈 (+1)',
+    promptSyringe: '注射腎上腺素 (滿體力+加速)',
+    promptNote: '閱讀遺留機密檔案',
     promptLockerIn: '躲進金屬儲物櫃',
     promptLockerOut: '離開儲物櫃',
-    promptExitLocked: (rem) => `逃生閘門已封鎖 (尚欠 ${rem} 枚核心)`,
-    promptExitOpen: '啟動緊急逃生閘門！',
-    toastStart: '緊急備用照明已失效。找到 4 枚能源核心，逃離這裡。',
-    toastStartPeaceful: '已進入和平全亮模式：無怪物威脅，可自由參觀第九病房並收集 4 枚能源核心。',
-    toastMonsterIntro: '【威脅偵測】走廊深處傳來沉重拖行聲——「無面看護者」已甦醒，留意 EMF 與雷達紅點！',
-    toastCell: (n, total) => n < total
-      ? `取得能源核心 (${n}/${total}) — 走廊深處傳來沉重的拖行聲…`
-      : '全部 4 枚能源核心已集齊！入口大廳的緊急閘門已解鎖，快逃！',
-    toastCellPeaceful: (n, total) => n < total
-      ? `取得能源核心 (${n}/${total})`
-      : '全部 4 枚能源核心已集齊！前往入口大廳開啟緊急閘門。',
+    promptExitLocked: (rem) => `防爆閘門已封鎖 (尚欠 ${rem} 項零件)`,
+    promptExitOpen: '啟動防爆閘門逃離 B3！',
+    toastStart: '「電梯鋼索斷了……」無線電只剩雜訊。集齊 4 項逃生零件才能重啟防爆門。',
+    toastStartPeaceful: '已進入和平全亮模式：無怪物威脅，可自由探索 7 大特色翼區與 6 份劇情檔案。',
+    toastMonsterIntro: '【威脅偵測】走廊深處傳來沉重拖行與低吼——「09號實驗體」正在巡邏，按 [Q] 可投擲信號彈致盲牠！',
+    toastPart: (name, n, total) => n < total
+      ? `已取得【${name}】(${n}/${total}) — 遠處鐵門猛然甩上，牠變得更躁動了！`
+      : '全部 4 項逃生零件已集齊！全區紅色警報響起，衝回入口大廳逃離！',
+    toastPartPeaceful: (name, n, total) => n < total
+      ? `已取得【${name}】(${n}/${total})`
+      : '全部 4 項零件已集齊！前往入口大廳開啟防爆門。',
+    toastBlackout: '【跳電異變】走廊照明瞬間熄滅！黑暗中有東西在耳邊低語：「我聽見你了……」',
     toastBattery: '手電筒電量已補充 +45%',
-    toastLockerSaw: '牠看見你躲進去了！快出來逃跑！',
+    toastFlarePickup: '取得紅色緊急信號彈 (+1) — 可照亮房間並致盲追獵中的怪物！',
+    toastFlareThrow: '信號彈已點燃！強光可暫時致盲逼近的怪物！',
+    toastFlareEmpty: '沒有剩餘的信號彈了！',
+    toastSyringe: '已注射腎上腺素！體力全滿，移動速度大幅提升 7 秒！',
+    toastLockerSaw: '牠親眼看見你躲進去了！快出來逃跑！',
     toastBatteryLow: '手電筒電量極低！尋找電池或暫時關閉省電。',
-    toastLocked: (rem) => `閘門電力不足，還需要 ${rem} 枚能源核心。`,
+    toastLocked: (rem) => `閘門無法啟動，還缺少 ${rem} 項關鍵逃生零件。`,
     radarOk: '藍圖掃描',
     radarWarn: '目標逼近!',
     endWinBadge: 'ESCAPED',
     endWinTitle: '成功逃離第九病房',
-    endWinDesc: '厚重的防爆閘門在你身後轟然關閉，將無面看護者的嘶吼永遠隔絕在 B3 黑暗之中。',
-    endWinDescPeaceful: '你已完整探索聖裘德療養院 B3 第九病房並重啟了緊急出口閘門。準備好挑戰噩夢模式了嗎？',
+    endWinDesc: '你在最後一秒衝出防爆閘門。身後傳來瘋狂撞擊鋼門的巨響，而你手中的檔案終於能揭開聖裘德療養院的真相。',
+    endWinDescPeaceful: '你已完整探索聖裘德療養院 B3 七大翼區並成功啟動逃生閘門。準備好在噩夢模式面對 09 號實驗體了嗎？',
     endLoseBadge: 'TERMINATED',
-    endLoseTitle: '你未能逃出生天',
-    endLoseDesc: '冰冷的指節扣住了你的喉嚨。手電筒墜落地面，照亮了最後一幕裂開的蒼白面具。',
+    endLoseTitle: '你成為了第 10 號實驗體',
+    endLoseDesc: '裂開的蒼白陶瓷面具瞬間貼近你的臉龐。黑暗吞沒了最後一絲呼吸。',
     statTime: '耗時',
-    statCells: '能源核心',
+    statCells: '逃生零件',
     statHides: '躲藏次數',
     statRank: '逃生評級',
     rooms: {
-      lobby: 'B3 入口大廳',
-      reception: '值班接待處',
+      lobby: 'B3 入口大廳與警衛室',
+      reception: '中央護理站',
       surgery: '一號手術室',
       morgue: '地下太平間',
-      records: '封存檔案室',
-      pharmacy: '配藥室',
-      boiler: '鍋爐機房',
-      isolation: '隔離病房區',
+      boiler: '鍋爐與配電機房',
+      office: '院長辦公室與檔案室',
+      isolation: '重度隔離病房區',
+      pharmacy: '配藥與化驗室',
       corridor: '陰暗走廊'
+    },
+    roomIntros: {
+      surgery: '林默：「濃重的福馬林與血腥味……手術台上的燈居然還亮著。」',
+      morgue: '林默：「這裡冷得像冰庫。冷卻核心應該就在解剖台附近……」',
+      boiler: '林默：「生鏽的鍋爐還在低鳴。啟動閥一定藏在這片機房裡。」',
+      office: '林默：「陳院長的紅木辦公室……牆上全是抓痕，主控金鑰應該在桌上。」',
+      isolation: '林默：「牆上刻滿了指甲抓痕和血字……09號以前就關在這裡。」',
+      pharmacy: '林默：「架上還殘留著腎上腺素針劑與備用電池，說不定能救我一命。」'
     },
     notes: [
       {
-        title: '值班醫師日誌 #04',
-        body: '11月19日 02:14\n\n備用發電機的 4 枚能源核心被保全人員分散鎖在不同翼區。如果停電了，千萬別一直開著強光手電筒奔跑——那個東西對光線和急促腳步極度敏感。\n\n如果聽見心跳聲蓋過一切，立刻找帶有綠色指示燈的金屬儲物櫃躲起來。'
+        title: '警衛室值班紀錄 #01（林默拾獲）',
+        body: '11月19日 01:40\n\n如果有人看到這張紙條——求救訊號是陷阱！陳院長為了掩蓋「感官剝奪計畫」的失敗，在撤離前把緊急閘門的 4 項關鍵零件拆散鎖在四大翼區，並斬斷了主電梯鋼索。\n\n別開著強光一直跑，按 [Q] 丟出紅色信號彈可以把那東西暫時致盲！'
       },
       {
-        title: '保全備忘錄：關於「牠」',
-        body: '夜班巡邏守則第 9 條：\n\n不要試圖與「無面看護者」正面對峙。蹲下緩行可以讓你的腳步完全靜音；關掉手電筒能大幅縮短牠在黑暗中發現你的距離。\n\n切記：不要在牠直視你時鑽進儲物櫃，牠會直接撕開櫃門。'
+        title: '藥房配藥清單 #02',
+        body: '品項：高濃度腎上腺素注射劑 × 3\n\n備註：夜班護理師回報 B3 走廊屢次出現不正常的低頻拖行聲。注射腎上腺素可在短時間內恢復全部體力並爆發衝刺速度，留著在被追擊時保命用。'
       },
       {
-        title: '病歷編號 #09-B',
-        body: '主訴：反覆聽見走廊盡頭的金屬刮擦聲。\n\n每當有人拿走一顆能源核心，整層樓的氣壓就會驟降，牠的巡邏速度也會明顯加快。\n\n入口大廳的綠燈亮起時，別回頭，直接衝過去。'
+        title: '隔離房病患遺書 #03',
+        body: '他們給 09 號戴上了燒裂的白色陶瓷拘束面具，不准牠看、不准牠說話，整整關了四百天。\n\n現在牠只靠聲音和強光狩獵。我躲在綠色指示燈的金屬儲物櫃裡，隔著百葉縫看見牠從我面前走過去……千萬別在牠看到你時鑽進去。'
       },
       {
-        title: '沾血的逃生便條',
-        body: '我只差最後一枚核心了……電量快耗盡了，但藥房和手術室的桌邊通常還有備用電池。\n\n藍圖掃描器（右上角雷達）會自動記錄走過的房間，並在怪物靠近時標出脈衝紅點與方位警訊。祝你好運。'
+        title: '一號手術室異常報告 #04',
+        body: '主刀醫師：陳正銘\n\n手術失敗。09 號的痛覺神經已完全壞死，並扯斷了固定約束帶。高壓電容遺落在手術室北側基座，我們來不及帶走了——燈開始閃了，牠就在門外！'
+      },
+      {
+        title: '太平間冷庫盤點 #05',
+        body: '01 至 06 號冰櫃全部空了。\n\n不是被轉移了——是從裡面被抓開的。解剖台上的低溫冷卻核心是啟動 B3 逃生防爆門的必備零件，拿到後立刻離開這裡，不要回頭看走廊盡頭的黑影。'
+      },
+      {
+        title: '陳院長的最後錄音文字稿 #06',
+        body: '「如果審查委員會發現 B3 的真相，我這輩子就完了。只要把 B3 徹底封死，讓 09 號餓死在裡面，就沒人知道這裡發生過什麼。」\n\n「……等等，是誰在敲紅木門？我明明把主控金鑰鎖在辦公桌上了……不，別過來——」'
       }
     ]
   },
   en: {
     subtitle: 'WARD 09: LAST BREATH',
-    menuDesc: 'Power has failed and the blast door is sealed. Recover 4 Power Cells to restore the exit, hide in metal lockers, and stay silent while The Hollow hunts.',
+    menuDesc: 'As night paramedic Lin Mo, you answered a distress call from sealed B3 Ward 09—only for the elevator cable to be cut. Recover 4 unique escape parts across 7 distinct wings while surviving Subject 09 using lockers and flares.',
     selectDifficulty: 'SELECT MODE & DIFFICULTY',
     diffPeaceful: 'PEACEFUL',
     diffPeacefulSub: 'Full bright · No monster, free roam',
     diffStory: 'STORY',
-    diffStorySub: 'Lower threat · Atmospheric',
+    diffStorySub: 'Lower threat · Narrative focus',
     diffNormal: 'NIGHTMARE',
     diffNormalSub: 'Balanced terror · Recommended',
     diffAbyss: 'ABYSS',
@@ -130,11 +163,13 @@ export const TRANSLATIONS = {
     noRecord: 'No escape record yet',
     hudBattery: 'LIGHT',
     hudStamina: 'STAMINA',
-    desktopHints: 'WASD Move · Shift Sprint · C Crouch · F Flashlight · E Interact/Hide · M Radar · ESC Pause',
+    desktopHints: 'WASD Move · Shift Sprint · C Crouch · F Light · Q Flare · E Interact/Hide · M Radar · ESC Pause',
     btnInteract: 'USE',
     btnLight: 'LIGHT',
     btnCrouch: 'CROUCH',
     btnSprint: 'RUN',
+    btnFlare: 'FLARE',
+    flareHud: (n) => `FLARES [Q] × ${n}`,
     lockerHint: 'HOLDING BREATH — PRESS [E] OR TAP TO EXIT',
     pauseTitle: 'PAUSED',
     optSens: 'Look Sensitivity',
@@ -149,79 +184,110 @@ export const TRANSLATIONS = {
     btnResume: 'RESUME',
     btnRestart: 'RESTART',
     btnMainMenu: 'MAIN MENU',
-    btnCloseNote: 'CLOSE NOTE',
+    btnCloseNote: 'CLOSE DOSSIER',
     btnPlayAgain: 'PLAY AGAIN',
-    objCollect: (n, total) => `Find Power Cells (${n} / ${total})`,
-    objEscape: 'POWER RESTORED! RUN TO THE EXIT GATE!',
+    objCollect: (n, total) => `Recover Escape Parts (${n} / ${total})`,
+    objEscape: 'POWER RESTORED! SPRINT TO THE LOBBY EXIT GATE!',
     emfPeaceful: 'PEACEFUL · SAFE',
-    emfSafe: 'EMF STABLE · STALKER PATROLLING',
-    emfNear: 'EMF SPIKE · ENTITY NEARBY!',
+    emfSafe: 'EMF STABLE · ENTITY PATROLLING',
+    emfNear: 'EMF SPIKE · SUBJECT 09 NEARBY!',
     emfHunt: 'DANGER! THE HOLLOW IS HUNTING YOU!',
+    emfStunned: 'BLINDED BY FLARE! ENTITY STUNNED!',
     stanceCrouch: 'STEALTH (SILENT)',
     stanceSprint: 'SPRINTING (LOUD)',
     stanceHidden: 'HIDDEN IN LOCKER',
-    stanceLightOff: 'FLASHLIGHT OFF (LOW VIS)',
-    stancePeaceful: 'PEACEFUL FULL-BRIGHT MODE',
-    promptCell: 'Take Power Cell',
-    promptBattery: 'Take Battery',
-    promptNote: 'Read Medical Note',
-    promptLockerIn: 'Hide in Locker',
+    stanceLightOff: 'LIGHT OFF',
+    stanceAdrenaline: 'ADRENALINE RUSH!',
+    stancePeaceful: 'PEACEFUL FULL-BRIGHT',
+    partNames: {
+      capacitor: 'HV Capacitor (Surgery)',
+      cryo: 'Cryo Core (Morgue)',
+      valve: 'Ignition Valve (Boiler)',
+      keycard: "Director's Keycard (Office)"
+    },
+    promptPart: (name) => `Take ${name}`,
+    promptBattery: 'Take Spare Battery (+45%)',
+    promptFlare: 'Take Red Flare (+1)',
+    promptSyringe: 'Inject Adrenaline (Full Stamina + Boost)',
+    promptNote: 'Read Classified Dossier',
+    promptLockerIn: 'Hide in Metal Locker',
     promptLockerOut: 'Exit Locker',
-    promptExitLocked: (rem) => `Exit Sealed (${rem} cells left)`,
-    promptExitOpen: 'ACTIVATE EMERGENCY EXIT!',
-    toastStart: 'Emergency power failed. Find 4 Power Cells and escape.',
-    toastStartPeaceful: 'Peaceful Full-Bright Mode active: no monsters. Explore Ward 09 freely and collect all 4 Power Cells.',
-    toastMonsterIntro: '[THREAT DETECTED] Heavy footsteps echo down the hall — The Hollow is hunting. Watch your EMF & radar!',
-    toastCell: (n, total) => n < total
-      ? `Power Cell acquired (${n}/${total}) — Something stirs in the dark…`
-      : 'All 4 Power Cells secured! The Exit Gate in the Lobby is unlocked!',
-    toastCellPeaceful: (n, total) => n < total
-      ? `Power Cell acquired (${n}/${total})`
-      : 'All 4 Power Cells secured! Head to the Lobby to open the Exit Gate.',
+    promptExitLocked: (rem) => `Blast Gate Sealed (${rem} parts left)`,
+    promptExitOpen: 'ACTIVATE BLAST GATE & ESCAPE!',
+    toastStart: '"The elevator cable snapped..." Only static on the radio. Recover 4 escape parts to unlock the blast gate.',
+    toastStartPeaceful: 'Peaceful Full-Bright Mode: no monsters. Explore all 7 wings and read all 6 classified dossiers freely.',
+    toastMonsterIntro: '[THREAT DETECTED] Heavy dragging footsteps echo down the hall — Subject 09 is loose. Press [Q] to drop a blinding flare!',
+    toastPart: (name, n, total) => n < total
+      ? `Recovered [${name}] (${n}/${total}) — A heavy steel door slams in the distance!`
+      : 'All 4 Escape Parts secured! Red lockdown alarm active — run to the Lobby Exit!',
+    toastPartPeaceful: (name, n, total) => n < total
+      ? `Recovered [${name}] (${n}/${total})`
+      : 'All 4 Escape Parts secured! Head to the Lobby to open the Exit Gate.',
+    toastBlackout: '[POWER SURGE] Lights blow out! A whisper brushes your neck: "I hear you..."',
     toastBattery: 'Flashlight battery recharged +45%',
-    toastLockerSaw: 'IT SAW YOU HIDE! GET OUT!',
+    toastFlarePickup: 'Picked up Red Flare (+1) — illuminates dark rooms & stuns The Hollow!',
+    toastFlareThrow: 'Flare ignited! Its glare blinds Subject 09!',
+    toastFlareEmpty: 'No flares left!',
+    toastSyringe: 'Adrenaline injected! Full stamina & 7s speed boost!',
+    toastLockerSaw: 'IT SAW YOU ENTER THE LOCKER! GET OUT!',
     toastBatteryLow: 'Battery critical! Find a battery or switch off your light.',
-    toastLocked: (rem) => `Insufficient power. ${rem} more Power Cell(s) required.`,
+    toastLocked: (rem) => `Insufficient parts. ${rem} more escape part(s) required.`,
     radarOk: 'BLUEPRINT',
     radarWarn: 'ENTITY CLOSE!',
     endWinBadge: 'ESCAPED',
     endWinTitle: 'YOU ESCAPED WARD 09',
-    endWinDesc: 'The blast gate slams shut behind you, sealing The Hollow inside the pitch-black B3 wing.',
-    endWinDescPeaceful: 'You explored every wing of St. Jude Ward 09 and restored the exit gate. Ready for Nightmare mode?',
+    endWinDesc: 'You dive through the blast gate just as it seals shut. Claws scrape against the steel behind you—you made it out with the truth.',
+    endWinDescPeaceful: 'You explored all 7 wings of St. Jude Ward 09 and unlocked the blast gate. Ready to face Subject 09 in Nightmare mode?',
     endLoseBadge: 'TERMINATED',
-    endLoseTitle: 'CAUGHT IN THE DARK',
-    endLoseDesc: 'Ice-cold fingers close around your throat. Your flashlight hits the tile floor, illuminating a cracked pale mask.',
+    endLoseTitle: 'SUBJECT 10 ACQUIRED',
+    endLoseDesc: 'A cracked pale porcelain mask slams inches from your face as the darkness swallows your last breath.',
     statTime: 'TIME',
-    statCells: 'CELLS',
+    statCells: 'PARTS',
     statHides: 'HIDES',
     statRank: 'RANK',
     rooms: {
-      lobby: 'B3 ENTRY LOBBY',
-      reception: 'RECEPTION',
-      surgery: 'SURGERY ROOM 1',
-      morgue: 'B3 MORGUE',
-      records: 'RECORDS ARCHIVE',
-      pharmacy: 'PHARMACY',
-      boiler: 'BOILER ROOM',
-      isolation: 'ISOLATION WING',
+      lobby: 'B3 LOBBY & SECURITY',
+      reception: 'CENTRAL NURSING',
+      surgery: 'OPERATING THEATER',
+      morgue: 'COLD MORGUE',
+      boiler: 'BOILER & GENERATOR',
+      office: "DIRECTOR'S OFFICE",
+      isolation: 'ISOLATION CELLS',
+      pharmacy: 'PHARMACY & LAB',
       corridor: 'DARK CORRIDOR'
+    },
+    roomIntros: {
+      surgery: 'Lin Mo: "Formaldehyde and dried blood... the surgical lamp is still humming."',
+      morgue: 'Lin Mo: "Freezing cold. The Cryo Core should be near the autopsy slabs."',
+      boiler: 'Lin Mo: "Rusted boilers groaning in the dark. The Ignition Valve must be here."',
+      office: 'Lin Mo: "Director Chen\'s mahogany office... claw marks everywhere."',
+      isolation: 'Lin Mo: "Fingernail scratches and blood graffiti... this is where they kept 09."',
+      pharmacy: 'Lin Mo: "Adrenaline syringes and spare batteries on the shelves—could save my life."'
     },
     notes: [
       {
-        title: 'DOCTOR LOG #04',
-        body: 'Nov 19, 02:14 AM\n\nSecurity locked the 4 backup Power Cells across separate wings. If the lights die, do NOT sprint with your flashlight blazing—The Hollow locks onto bright beams and heavy footsteps.\n\nWhen your heartbeat drowns out everything, slip into a metal locker marked with a green LED.'
+        title: 'SECURITY LOG #01',
+        body: 'Nov 19, 01:40 AM\n\nThe distress call was a trap! Director Chen scattered the 4 blast-gate parts across the wings and cut the elevator cable to bury the Sensory Deprivation project.\n\nPress [Q] to drop a Red Flare—its blinding glare stuns Subject 09!'
       },
       {
-        title: 'SECURITY MEMO: PROTOCOL 09',
-        body: 'Night Watch Rule #9:\n\nNever confront The Hollow. Crouching silences your steps completely, and switching off your flashlight drastically cuts its visual detection range.\n\nNever enter a locker while it has direct line of sight.'
+        title: 'PHARMACY MANIFEST #02',
+        body: 'Stock: Concentrated Adrenaline Syringes × 3\n\nNight nurses reported heavy dragging footsteps in B3. An adrenaline shot instantly restores stamina and boosts sprint speed for emergency escapes.'
       },
       {
-        title: 'PATIENT FILE #09-B',
-        body: 'Complaint: metallic scraping echoing from the far hall.\n\nEach Power Cell removed drops the pressure on B3 and enrages the stalker.\n\nOnce the green exit beacon lights up in the Lobby, run and never look back.'
+        title: 'ISOLATION PATIENT NOTE #03',
+        body: 'They bolted a cracked porcelain restraint mask onto Subject 09 and locked it in total darkness for 400 days.\n\nNow it hunts by sound and bright beams. Hide in the metal lockers marked with green LEDs—never while it watches.'
       },
       {
-        title: 'BLOODSTAINED NOTE',
-        body: 'Only one cell left... My battery is nearly dead, though spare batteries are usually left in the Pharmacy and Surgery desks.\n\nYour blueprint scanner maps rooms as you explore and pings crimson motion blips when it draws close. Good luck.'
+        title: 'SURGERY REPORT #04',
+        body: 'Lead Surgeon: Dr. Chen\n\nProcedure failed. Subject 09 snapped its steel restraints. The HV Capacitor was left on the north pedestal—lights are flickering, it\'s outside the door!'
+      },
+      {
+        title: 'MORGUE INVENTORY #05',
+        body: 'Units 01 through 06 are empty—clawed open from the inside.\n\nGrab the Cryo Core near the autopsy slabs and get out. Do not stare at shadows at the end of the hall.'
+      },
+      {
+        title: "DIRECTOR CHEN'S FINAL TRANSCRIPT #06",
+        body: '"If the ethics board sees B3, I\'m finished. Seal the blast gate and let 09 starve down here."\n\n"...Wait. Who is knocking on the mahogany door? My master keycard is right on the desk—no, stay back—"'
       }
     ]
   }

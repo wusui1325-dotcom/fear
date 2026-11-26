@@ -8,7 +8,6 @@ export class UnifiedControls {
     this.pitch = 0;
     this.sensitivity = 1.0;
 
-    // Analog movement (-1..1)
     this.joyX = 0;
     this.joyY = 0;
     this.joySprint = false;
@@ -16,17 +15,15 @@ export class UnifiedControls {
     this.crouching = false;
 
     this.isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    this.touchModeSetting = 'auto'; // auto | on | off
+    this.touchModeSetting = 'auto';
     this.pointerLocked = false;
     this.enabled = false;
 
-    // Multi-touch state
     this.joyTouchId = null;
     this.joyCenter = { x: 0, y: 0 };
     this.lookTouchId = null;
     this.lookLast = { x: 0, y: 0 };
 
-    // DOM elements
     this.touchControlsEl = document.getElementById('touch-controls');
     this.joyZone = document.getElementById('joystick-zone');
     this.joyBase = document.getElementById('joystick-base');
@@ -37,6 +34,7 @@ export class UnifiedControls {
     this.btnLight = document.getElementById('tbtn-light');
     this.btnCrouch = document.getElementById('tbtn-crouch');
     this.btnSprint = document.getElementById('tbtn-sprint');
+    this.btnFlare = document.getElementById('tbtn-flare');
 
     this._bindEvents();
     this.applyTouchVisibility();
@@ -79,17 +77,13 @@ export class UnifiedControls {
   requestDesktopLock() {
     if (this.shouldShowTouch()) return;
     if (document.pointerLockElement !== this.canvas && this.canvas.requestPointerLock) {
-      try {
-        this.canvas.requestPointerLock();
-      } catch (_) {}
+      try { this.canvas.requestPointerLock(); } catch (_) {}
     }
   }
 
   exitDesktopLock() {
     if (document.pointerLockElement && document.exitPointerLock) {
-      try {
-        document.exitPointerLock();
-      } catch (_) {}
+      try { document.exitPointerLock(); } catch (_) {}
     }
   }
 
@@ -108,18 +102,14 @@ export class UnifiedControls {
 
   getMoveVector() {
     let x = this.joyX;
-    let y = this.joyY; // forward is +1
-
+    let y = this.joyY;
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) y += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) y -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
 
     const len = Math.hypot(x, y);
-    if (len > 1) {
-      x /= len;
-      y /= len;
-    }
+    if (len > 1) { x /= len; y /= len; }
     return { x, y, moving: len > 0.08 };
   }
 
@@ -129,13 +119,10 @@ export class UnifiedControls {
   }
 
   _resetStickVisual() {
-    if (this.joyStick) {
-      this.joyStick.style.transform = 'translate(0px, 0px)';
-    }
+    if (this.joyStick) this.joyStick.style.transform = 'translate(0px, 0px)';
   }
 
   _bindEvents() {
-    // Keyboard
     window.addEventListener('keydown', (e) => {
       if (!this.enabled) {
         if (e.code === 'Escape' && this.cb.onEscape) this.cb.onEscape();
@@ -144,9 +131,8 @@ export class UnifiedControls {
       }
       this.keys.add(e.code);
       if (e.code === 'KeyF' && !e.repeat) this.cb.onToggleLight?.();
-      if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !e.repeat) {
-        this.setCrouch(!this.crouching);
-      }
+      if (e.code === 'KeyQ' && !e.repeat) this.cb.onThrowFlare?.();
+      if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !e.repeat) this.setCrouch(!this.crouching);
       if (e.code === 'KeyE' && !e.repeat) this.cb.onInteract?.();
       if (e.code === 'KeyM' && !e.repeat) this.cb.onToggleMap?.();
       if (e.code === 'Escape' && !e.repeat) this.cb.onEscape?.();
@@ -156,7 +142,6 @@ export class UnifiedControls {
       this.keys.delete(e.code);
     });
 
-    // Pointer lock & mouse look
     this.canvas.addEventListener('click', () => {
       if (this.enabled && !this.shouldShowTouch() && !this.pointerLocked) {
         this.requestDesktopLock();
@@ -180,7 +165,7 @@ export class UnifiedControls {
       this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch));
     });
 
-    // Touch: Virtual Joystick (left zone)
+    // Virtual Joystick
     this.joyZone.addEventListener('touchstart', (e) => {
       if (!this.enabled) return;
       e.preventDefault();
@@ -188,10 +173,7 @@ export class UnifiedControls {
       const t = e.changedTouches[0];
       this.joyTouchId = t.identifier;
       const rect = this.joyBase.getBoundingClientRect();
-      this.joyCenter = {
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2
-      };
+      this.joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       this._updateJoystick(t.clientX, t.clientY);
     }, { passive: false });
 
@@ -221,7 +203,7 @@ export class UnifiedControls {
     this.joyZone.addEventListener('touchend', endJoy, { passive: false });
     this.joyZone.addEventListener('touchcancel', endJoy, { passive: false });
 
-    // Touch: Camera Look (right zone)
+    // Touch Camera Look
     this.lookZone.addEventListener('touchstart', (e) => {
       if (!this.enabled) return;
       e.preventDefault();
@@ -250,16 +232,12 @@ export class UnifiedControls {
 
     const endLook = (e) => {
       for (const t of e.changedTouches) {
-        if (t.identifier === this.lookTouchId) {
-          this.lookTouchId = null;
-          break;
-        }
+        if (t.identifier === this.lookTouchId) { this.lookTouchId = null; break; }
       }
     };
     this.lookZone.addEventListener('touchend', endLook, { passive: false });
     this.lookZone.addEventListener('touchcancel', endLook, { passive: false });
 
-    // Touch Action Buttons
     const bindTap = (el, fn) => {
       if (!el) return;
       el.addEventListener('touchstart', (e) => {
@@ -268,7 +246,7 @@ export class UnifiedControls {
         if (this.enabled) fn();
       }, { passive: false });
       el.addEventListener('click', (e) => {
-        if (this.isTouchDevice) return; // handled by touchstart
+        if (this.isTouchDevice) return;
         e.stopPropagation();
         if (this.enabled) fn();
       });
@@ -277,6 +255,7 @@ export class UnifiedControls {
     bindTap(this.btnInteract, () => this.cb.onInteract?.());
     bindTap(this.btnLight, () => this.cb.onToggleLight?.());
     bindTap(this.btnCrouch, () => this.setCrouch(!this.crouching));
+    bindTap(this.btnFlare, () => this.cb.onThrowFlare?.());
 
     if (this.btnSprint) {
       this.btnSprint.addEventListener('touchstart', (e) => {
@@ -311,18 +290,14 @@ export class UnifiedControls {
     const cx = Math.cos(angle) * clamped;
     const cy = Math.sin(angle) * clamped;
 
-    if (this.joyStick) {
-      this.joyStick.style.transform = `translate(${cx}px, ${cy}px)`;
-    }
+    if (this.joyStick) this.joyStick.style.transform = `translate(${cx}px, ${cy}px)`;
 
     const norm = clamped / maxR;
     if (norm < 0.14) {
-      this.joyX = 0;
-      this.joyY = 0;
-      this.joySprint = false;
+      this.joyX = 0; this.joyY = 0; this.joySprint = false;
     } else {
       this.joyX = cx / maxR;
-      this.joyY = -cy / maxR; // screen up is forward (+1)
+      this.joyY = -cy / maxR;
       this.joySprint = norm > 0.94 && this.joyY > 0.65 && !this.crouching;
     }
   }
