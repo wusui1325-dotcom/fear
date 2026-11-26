@@ -39,6 +39,7 @@ export class HorrorGame {
     this.flashTarget = null;
     this.handFlashlight = null;
     this.ambientLight = null;
+    this.jsFaceLight = null;
 
     // Player runtime state
     this.playerPos = new THREE.Vector3();
@@ -59,6 +60,14 @@ export class HorrorGame {
     this.activeFlares = [];
     this.adrenalineTimer = 0;
 
+    // 3-Beat Cinematic Jumpscare State
+    this.jsTime = 0;
+    this.jsBaseYaw = 0;
+    this.jsBasePitch = 0;
+    this.jsTargetLeftYaw = 0;
+    this.jsScreamed = false;
+    this.jsDemoMode = false;
+
     // Immersion & Horror Event state
     this.visitedRooms = new Set();
     this.heartbeatTimer = 0;
@@ -68,7 +77,6 @@ export class HorrorGame {
     this.blackoutTimer = 0;
     this.introWarned = false;
     this.toastTimer = 0;
-    this.jumpscareTimer = 0;
     this.lowBatWarned = false;
     this.radarVisible = true;
     this.explored = new Uint8Array(GRID_W * GRID_H);
@@ -158,7 +166,7 @@ export class HorrorGame {
     this.scene.background = new THREE.Color(0x050608);
     this.scene.fog = new THREE.FogExp2(0x050608, 0.046);
 
-    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 60);
+    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.06, 60);
     this.textures = createProceduralTextures();
 
     this.applyQuality(this.quality);
@@ -219,12 +227,7 @@ export class HorrorGame {
     this.camera.updateProjectionMatrix();
   }
 
-  startGame(difficulty) {
-    this.difficulty = difficulty || this.difficulty;
-    const peaceful = this.isPeaceful();
-    document.body.classList.toggle('peaceful-mode', peaceful);
-    this.audio.startAmbient(peaceful);
-
+  _setupWorld(peaceful = false) {
     while (this.scene.children.length > 0) {
       this.scene.remove(this.scene.children[0]);
     }
@@ -250,7 +253,8 @@ export class HorrorGame {
     this.flashlight = new THREE.SpotLight(0xfff6e5, 34, 48, Math.PI / 3.2, 0.58, 1.05);
     this.flashFill = new THREE.PointLight(0xffefd6, 3.0, 13, 1.3);
     this.flashTarget = new THREE.Object3D();
-    this.scene.add(this.flashlight, this.flashFill, this.flashTarget);
+    this.jsFaceLight = new THREE.PointLight(0xffd6d6, 0, 5.5, 1.2);
+    this.scene.add(this.flashlight, this.flashFill, this.flashTarget, this.jsFaceLight);
     this.flashlight.target = this.flashTarget;
 
     this.handFlashlight = this._buildHandFlashlight();
@@ -260,9 +264,22 @@ export class HorrorGame {
     const spawn = gridToWorld(PLAYER_SPAWN.gx, PLAYER_SPAWN.gz);
     this.playerPos.set(spawn.x, 0, spawn.z);
     this.eyeHeight = 1.65;
-    this.strafeRoll = 0;
+    this.camera.position.set(spawn.x, this.eyeHeight, spawn.z);
     this.controls.yaw = 0;
     this.controls.pitch = 0;
+    this.monster = peaceful ? null : new TheHollow(this.scene, this.difficulty);
+  }
+
+  startGame(difficulty) {
+    this.difficulty = difficulty || this.difficulty;
+    this.jsDemoMode = false;
+    const peaceful = this.isPeaceful();
+    document.body.classList.toggle('peaceful-mode', peaceful);
+    this.audio.startAmbient(peaceful);
+
+    this._setupWorld(peaceful);
+
+    this.strafeRoll = 0;
     this.controls.setCrouch(false);
     this.stamina = 100;
     this.battery = 100;
@@ -281,8 +298,6 @@ export class HorrorGame {
     this.lowBatWarned = false;
     this.introWarned = peaceful;
     this.explored.fill(0);
-
-    this.monster = peaceful ? null : new TheHollow(this.scene, this.difficulty);
 
     this.state = 'PLAYING';
     this.hudEl.classList.remove('hidden');
@@ -304,6 +319,30 @@ export class HorrorGame {
     this.showToast(peaceful ? this.t().toastStartPeaceful : this.t().toastStart, 4.5);
   }
 
+  // Title Screen "Preview Jumpscare Demo" — showcases the exact 3-beat cinematic capture!
+  playJumpscareDemo() {
+    this.audio.init();
+    this.audio.stopAmbient();
+    document.body.classList.remove('peaceful-mode');
+    this.difficulty = 'normal';
+    this._setupWorld(false);
+
+    document.getElementById('menu-screen').classList.add('hidden');
+    document.getElementById('pause-screen').classList.add('hidden');
+    document.getElementById('end-screen').classList.add('hidden');
+    this.hudEl.classList.add('hidden');
+
+    // Place player in central dark corridor looking North
+    const demoSpot = gridToWorld(12, 18);
+    this.playerPos.set(demoSpot.x, 0, demoSpot.z);
+    this.camera.position.set(demoSpot.x, 1.65, demoSpot.z);
+    this.controls.yaw = 0;
+    this.controls.pitch = 0;
+    this.flashlightOn = true;
+
+    this._triggerJumpscare(true);
+  }
+
   pauseGame() {
     if (this.state !== 'PLAYING') return;
     this.state = 'PAUSED';
@@ -322,6 +361,7 @@ export class HorrorGame {
 
   returnToMenu() {
     this.state = 'MENU';
+    this.jsDemoMode = false;
     this.audio.stopAmbient();
     this.controls.setEnabled(false);
     this.controls.exitDesktopLock();
@@ -362,7 +402,6 @@ export class HorrorGame {
     this._updateFlareUI();
     this.audio.playFlareIgnite();
 
-    // Place blazing red flare slightly in front of player
     const dir = new THREE.Vector3(-Math.sin(this.controls.yaw), 0, -Math.cos(this.controls.yaw));
     const dropPos = this.playerPos.clone().addScaledVector(dir, 1.2);
     resolveWallCollision(dropPos, 0.3);
@@ -380,8 +419,7 @@ export class HorrorGame {
 
     this.scene.add(mesh, light);
     this.activeFlares.push({
-      mesh,
-      light,
+      mesh, light,
       position: new THREE.Vector3(dropPos.x, 0.2, dropPos.z),
       life: 18.0,
       stunnedMonster: false
@@ -429,7 +467,6 @@ export class HorrorGame {
   handleInteract() {
     if (this.state !== 'PLAYING') return;
 
-    // Exit locker cleanly & restore locker mesh visibility!
     if (this.hiddenLocker) {
       this.hiddenLocker.mesh.visible = true;
       this.playerPos.copy(this.hiddenLocker.exitPos);
@@ -442,7 +479,7 @@ export class HorrorGame {
 
     const tgt = this.currentTarget;
     if (!tgt) return;
-    const item = tgt.ref; // Mutate ORIGINAL object so items can NEVER be picked up twice!
+    const item = tgt.ref;
 
     if (tgt.type === 'part') {
       if (item.collected) return;
@@ -459,7 +496,6 @@ export class HorrorGame {
       this.audio.playPickup(true);
       this._updateObjectiveUI();
 
-      // Scripted Horror Event: Power Surge Blackout on 2nd part!
       if (!this.isPeaceful() && this.partsCollected === 2) {
         this.blackoutTimer = 3.5;
         this.audio.playPowerOutage();
@@ -517,7 +553,6 @@ export class HorrorGame {
         this.monster.sawPlayerHide = seenEntering;
       }
       this.hiddenLocker = item;
-      // Hide locker box mesh while inside so camera peeks cleanly through slats without clipping!
       this.hiddenLocker.mesh.visible = false;
       this.hidesCount++;
       this.flashlightOn = false;
@@ -537,29 +572,151 @@ export class HorrorGame {
     }
   }
 
-  _triggerJumpscare() {
+  // ===== 3-BEAT CINEMATIC JUMPSCARE =====
+  // Beat 1 (0.00-1.08s): Force freeze in place + eerie very slow pan RIGHT
+  // Beat 2 (1.08-1.24s): Sudden piercing shriek + violent whip turn LEFT
+  // Beat 3 (1.24-2.42s): Bloody 3D monster with wide-open jaw & claws lunges straight into camera!
+  _triggerJumpscare(isDemo = false) {
     this.state = 'JUMPSCARE';
-    this.jumpscareTimer = 1.25;
+    this.jsDemoMode = isDemo;
+    this.jsTime = 0;
+    this.jsScreamed = false;
+    this.jsBaseYaw = this.controls.yaw;
+    this.jsBasePitch = this.controls.pitch;
+    this.jsTargetLeftYaw = this.jsBaseYaw + 0.92; // ~53 deg to the LEFT
+
     if (this.hiddenLocker) {
       this.hiddenLocker.mesh.visible = true;
       this.hiddenLocker = null;
     }
+
+    this.hudEl.classList.add('hidden');
     this.lockerOverlay.classList.add('hidden');
+    this.jumpscareOverlay.classList.add('hidden'); // shown on Beat 2 shriek!
     this.threatArcWrap.style.opacity = '0';
+    this.dangerOverlay.style.opacity = '0.25';
     this.controls.setEnabled(false);
     this.controls.exitDesktopLock();
-    this.jumpscareOverlay.classList.remove('hidden');
-    this.audio.playJumpscare();
-    if (navigator.vibrate) navigator.vibrate([140, 35, 220, 35, 360]);
 
-    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.controls.yaw);
+    // Cut ambient & play chilling dead-freeze tension riser
+    this.audio.stopAmbient();
+    this.audio.playFreezeTension();
+    if (navigator.vibrate) navigator.vibrate(45);
+
+    // Hide handheld flashlight during cinematic capture
+    if (this.handFlashlight) this.handFlashlight.visible = false;
+    if (this.jsFaceLight) this.jsFaceLight.intensity = 0;
+
+    // Position the 3D monster waiting to the player's LEFT (out of view while panning right!)
+    const leftDir = new THREE.Vector3(-Math.sin(this.jsTargetLeftYaw), 0, -Math.cos(this.jsTargetLeftYaw));
     this.monster.mesh.position.set(
-      this.camera.position.x + forward.x * 0.85,
-      this.camera.position.y - 2.2,
-      this.camera.position.z + forward.z * 0.85
+      this.camera.position.x + leftDir.x * 1.68,
+      this.camera.position.y - 2.24, // Align terrifying head/jaw directly with camera eye height!
+      this.camera.position.z + leftDir.z * 1.68
     );
     this.monster.mesh.lookAt(this.camera.position.x, this.monster.mesh.position.y, this.camera.position.z);
-    this.monster.auraLight.intensity = 9.0;
+    this.monster.setJumpscarePose(0.25, 0);
+  }
+
+  _updateJumpscare(dt) {
+    this.jsTime += dt;
+    const t = this.jsTime;
+    const leftDir = new THREE.Vector3(-Math.sin(this.jsTargetLeftYaw), 0, -Math.cos(this.jsTargetLeftYaw));
+
+    this.camera.rotation.order = 'YXZ';
+
+    if (t < 1.08) {
+      // BEAT 1: Forced freeze in place + very slow, dread-inducing pan to the RIGHT
+      const p = t / 1.08;
+      const ease = p * p * (3 - 2 * p);
+      const rightYaw = this.jsBaseYaw - 0.56 * ease; // negative yaw = pan right
+      const microTremor = Math.sin(t * 28) * 0.005 * p;
+
+      this.camera.rotation.y = rightYaw + microTremor;
+      this.camera.rotation.x = this.jsBasePitch * (1 - ease * 0.5) - 0.04 * ease;
+      this.camera.rotation.z = -0.025 * ease;
+
+      // Flashlight flickers nervously as you slowly turn right
+      this.flashlight.position.copy(this.camera.position);
+      const lookDir = new THREE.Vector3(0, 0, -5).applyEuler(this.camera.rotation);
+      this.flashTarget.position.copy(this.camera.position).add(lookDir);
+      const flick = Math.sin(t * 42) > -0.25 ? 1 : 0.15;
+      this.flashlight.intensity = 22 * flick;
+      this.flashFill.intensity = 1.6 * flick;
+      this.dangerOverlay.style.opacity = String((0.25 + p * 0.35).toFixed(2));
+    } else if (t < 1.24) {
+      // BEAT 2: SUDDEN PIERCING SHRIEK + VIOLENT WHIP TURN TO THE LEFT!
+      if (!this.jsScreamed) {
+        this.jsScreamed = true;
+        this.audio.playJumpscare();
+        this.jumpscareOverlay.classList.remove('hidden');
+        this.scanlineOverlay.classList.add('glitch');
+        if (navigator.vibrate) navigator.vibrate([160, 30, 240, 30, 380]);
+      }
+
+      const p = (t - 1.08) / 0.16;
+      const whip = 1 - Math.pow(1 - p, 3); // violent snap ease-out
+      const startRightYaw = this.jsBaseYaw - 0.56;
+      this.camera.rotation.y = startRightYaw + (this.jsTargetLeftYaw - startRightYaw) * whip;
+      this.camera.rotation.x = 0.04 * whip;
+      this.camera.rotation.z = (Math.random() - 0.5) * 0.14;
+
+      // Snap monster jaw wide open & illuminate its bloody face!
+      this.monster.setJumpscarePose(whip, t);
+      this.jsFaceLight.position.set(
+        this.camera.position.x + leftDir.x * 0.55,
+        this.camera.position.y + 0.05,
+        this.camera.position.z + leftDir.z * 0.55
+      );
+      this.jsFaceLight.intensity = 18;
+      this.flashlight.intensity = 34;
+    } else if (t < 2.42) {
+      // BEAT 3: BLOODY WIDE-OPEN MAW & CLAWS LUNGE STRAIGHT AT CAMERA!
+      const p = Math.min(1, (t - 1.24) / 0.72);
+      const lungeEase = 1 - Math.pow(1 - p, 2.4);
+      const dist = 1.62 - lungeEase * 1.12; // lunges from 1.62m right down to 0.50m into the lens!
+
+      this.monster.mesh.position.set(
+        this.camera.position.x + leftDir.x * dist,
+        this.camera.position.y - 2.24 + lungeEase * 0.04,
+        this.camera.position.z + leftDir.z * dist
+      );
+      this.monster.mesh.lookAt(this.camera.position.x, this.monster.mesh.position.y, this.camera.position.z);
+      this.monster.setJumpscarePose(1.0, t);
+
+      // Violent horror camera shake
+      this.camera.rotation.y = this.jsTargetLeftYaw + (Math.random() - 0.5) * 0.12;
+      this.camera.rotation.x = 0.04 + (Math.random() - 0.5) * 0.11;
+      this.camera.rotation.z = (Math.random() - 0.5) * 0.24;
+
+      // Stark strobing crimson/cold-white close-up lighting on the bloody open maw
+      const strobe = Math.sin(t * 68) > 0;
+      this.jsFaceLight.color.setHex(strobe ? 0xffe4e4 : 0xff1e1e);
+      this.jsFaceLight.intensity = strobe ? 22 : 14;
+      this.jsFaceLight.position.set(
+        this.camera.position.x + leftDir.x * Math.max(0.22, dist * 0.5),
+        this.camera.position.y + 0.05,
+        this.camera.position.z + leftDir.z * Math.max(0.22, dist * 0.5)
+      );
+      this.flashlight.intensity = 28;
+      this.flashTarget.position.copy(this.monster.mesh.position).add(new THREE.Vector3(0, 2.2, 0));
+    } else {
+      // End of Jumpscare sequence
+      this.camera.rotation.z = 0;
+      this.scanlineOverlay.classList.remove('glitch');
+      this.jumpscareOverlay.classList.add('hidden');
+      this.dangerOverlay.style.opacity = '0';
+      if (this.jsFaceLight) this.jsFaceLight.intensity = 0;
+
+      if (this.jsDemoMode) {
+        this.returnToMenu();
+      } else {
+        this._showEndScreen(false);
+      }
+      return;
+    }
+
+    this.renderer.render(this.scene, this.camera);
   }
 
   _triggerVictory() {
@@ -737,7 +894,6 @@ export class HorrorGame {
       }
     }
 
-    // Show uncollected escape parts if explored
     for (const item of this.level.interactables) {
       if (item.collected || item.type !== 'part') continue;
       if (this.explored[item.gz * GRID_W + item.gx]) {
@@ -748,11 +904,9 @@ export class HorrorGame {
       }
     }
 
-    // Exit gate marker
     ctx.fillStyle = this.exitUnlocked ? '#22c55e' : '#ef4444';
     ctx.fillRect(EXIT_GATE_POS.gx * cellPx - 1, EXIT_GATE_POS.gz * cellPx, cellPx + 2, cellPx);
 
-    // Monster pulsing motion-tracker blip
     if (this.monster && (monsterDist < 22 || this.monster.state === 'CHASE')) {
       const mx = (this.monster.position.x / CELL_SIZE) * cellPx;
       const mz = (this.monster.position.z / CELL_SIZE) * cellPx;
@@ -769,7 +923,6 @@ export class HorrorGame {
       ctx.fill();
     }
 
-    // Player dot & facing cone
     const px = (this.playerPos.x / CELL_SIZE) * cellPx;
     const pz = (this.playerPos.z / CELL_SIZE) * cellPx;
     ctx.fillStyle = '#f8fafc';
@@ -798,14 +951,7 @@ export class HorrorGame {
     const tSec = now * 0.001;
 
     if (this.state === 'JUMPSCARE') {
-      this.jumpscareTimer -= dt;
-      this.camera.rotation.z = (Math.random() - 0.5) * 0.34;
-      this.renderer.render(this.scene, this.camera);
-      if (this.jumpscareTimer <= 0) {
-        this.camera.rotation.z = 0;
-        this.audio.stopAmbient();
-        this._showEndScreen(false);
-      }
+      this._updateJumpscare(dt);
       return;
     }
 
@@ -831,7 +977,6 @@ export class HorrorGame {
     if (this.adrenalineTimer > 0) this.adrenalineTimer = Math.max(0, this.adrenalineTimer - dt);
     if (this.blackoutTimer > 0) this.blackoutTimer = Math.max(0, this.blackoutTimer - dt);
 
-    // Update active burning flares
     for (let i = this.activeFlares.length - 1; i >= 0; i--) {
       const fl = this.activeFlares[i];
       fl.life -= dt;
@@ -842,7 +987,6 @@ export class HorrorGame {
       }
     }
 
-    // Player movement
     const peaceful = this.isPeaceful();
     const move = this.controls.getMoveVector();
     let sprinting = this.controls.isSprinting() && move.moving && (this.stamina > 4 || this.adrenalineTimer > 0) && !this.hiddenLocker;
@@ -853,7 +997,6 @@ export class HorrorGame {
       this.stamina = Math.min(100, this.stamina + (peaceful ? 34 : (move.moving ? 12 : 22)) * dt);
     }
 
-    // Smooth camera strafe tilt for physical immersion
     const targetRoll = (!this.hiddenLocker && move.moving) ? -move.x * 0.028 : 0;
     this.strafeRoll += (targetRoll - this.strafeRoll) * Math.min(1, dt * 10);
 
@@ -882,7 +1025,6 @@ export class HorrorGame {
       const bobOffset = move.moving ? Math.sin(this.bobTime) * (sprinting ? 0.078 : 0.04) : 0;
       this.camera.position.set(this.playerPos.x, this.eyeHeight + bobOffset, this.playerPos.z);
     } else {
-      // Inside locker: smoothly clamp peek yaw to +/- 55 degrees around outward direction
       const baseYaw = this.hiddenLocker.peekYaw;
       let diff = this.controls.yaw - baseYaw;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -893,7 +1035,6 @@ export class HorrorGame {
       this.camera.position.copy(this.hiddenLocker.hidePos);
     }
 
-    // Battery drain
     if (!peaceful && this.flashlightOn && !this.hiddenLocker) {
       const drainRate = this.difficulty === 'abyss' ? 1.4 : this.difficulty === 'story' ? 0.6 : 0.9;
       this.battery = Math.max(0, this.battery - drainRate * dt);
@@ -908,7 +1049,6 @@ export class HorrorGame {
       }
     }
 
-    // Update Monster AI
     let mDist = Infinity;
     let mState = 'PATROL';
     if (this.monster) {
@@ -924,7 +1064,7 @@ export class HorrorGame {
       mDist = mRes.distToPlayer;
       mState = mRes.state;
       if (mRes.caught) {
-        this._triggerJumpscare();
+        this._triggerJumpscare(false);
         return;
       }
     }
@@ -954,7 +1094,6 @@ export class HorrorGame {
     this.camera.rotation.x = this.controls.pitch + (Math.random() - 0.5) * shakeAmp;
     this.camera.rotation.z = this.strafeRoll + (Math.random() - 0.5) * shakeAmp * 0.6;
 
-    // Flashlight + Close Fill + 3D Viewmodel
     const lightActive = this.flashlightOn && !this.hiddenLocker;
     this.flashlight.position.copy(this.camera.position);
     const lookDir = new THREE.Vector3(0, 0, -6).applyEuler(new THREE.Euler(this.controls.pitch, this.controls.yaw, 0, 'YXZ'));
@@ -980,7 +1119,6 @@ export class HorrorGame {
       this.handFlashlight.userData.beamCone.visible = lightActive && !peaceful;
     }
 
-    // Heartbeat, Heavy Breathing & Radar Motion Ping
     if (terror > 0.12) {
       this.heartbeatTimer -= dt;
       if (this.heartbeatTimer <= 0) {
@@ -1016,7 +1154,6 @@ export class HorrorGame {
       }
     }
 
-    // Ceiling lights: blackout surge, final red alarm strobe, or wing flicker
     for (const fl of this.level.flickerLights) {
       if (this.blackoutTimer > 0) {
         fl.light.intensity = 0.05;
@@ -1034,7 +1171,6 @@ export class HorrorGame {
       }
     }
 
-    // Animate collectibles
     for (const item of this.level.interactables) {
       if (item.collected) continue;
       if (item.type === 'part') {
@@ -1045,7 +1181,6 @@ export class HorrorGame {
       }
     }
 
-    // Fog-of-war exploration & First-Visit Wing Story Monologues!
     const pg = worldToGrid(this.playerPos.x, this.playerPos.z);
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
@@ -1067,7 +1202,6 @@ export class HorrorGame {
       }
     }
 
-    // Vitals UI
     const batPct = Math.round(this.battery);
     const staPct = Math.round(this.stamina);
     this.barBattery.style.width = `${batPct}%`;
@@ -1085,7 +1219,6 @@ export class HorrorGame {
     else if (!this.flashlightOn) this.hudStance.textContent = tr.stanceLightOff;
     else this.hudStance.textContent = '';
 
-    // Interactable prompt
     this.currentTarget = this._findInteractTarget();
     const hasTarget = Boolean(this.currentTarget);
     this.crosshair.classList.toggle('active', hasTarget);

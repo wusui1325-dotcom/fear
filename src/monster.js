@@ -8,6 +8,64 @@ import {
   worldToGrid
 } from './map.js';
 
+function createBloodyMaskTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  // Pale sickly cracked bone/porcelain skin
+  ctx.fillStyle = '#d6cebe';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Grime & rot mottling
+  for (let i = 0; i < 350; i++) {
+    ctx.fillStyle = Math.random() > 0.5
+      ? `rgba(40, 22, 18, ${0.04 + Math.random() * 0.08})`
+      : `rgba(110, 12, 12, ${0.03 + Math.random() * 0.08})`;
+    ctx.beginPath();
+    ctx.arc(Math.random() * 512, Math.random() * 512, 5 + Math.random() * 24, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Deep dark blood splatters around lower face & eye sockets
+  const bloodGrad = ctx.createRadialGradient(256, 390, 20, 256, 390, 210);
+  bloodGrad.addColorStop(0, 'rgba(120, 6, 6, 0.95)');
+  bloodGrad.addColorStop(0.55, 'rgba(85, 5, 5, 0.65)');
+  bloodGrad.addColorStop(1, 'rgba(50, 2, 2, 0)');
+  ctx.fillStyle = bloodGrad;
+  ctx.fillRect(0, 180, 512, 332);
+
+  // Dark veins & porcelain cracks
+  ctx.strokeStyle = 'rgba(20, 4, 4, 0.85)';
+  ctx.lineWidth = 4;
+  const cracks = [
+    [[110, 40], [160, 145], [140, 215], [190, 290]],
+    [[390, 55], [340, 155], [372, 230], [320, 310]],
+    [[256, 20], [268, 120], [244, 185]]
+  ];
+  cracks.forEach((pts) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+    ctx.stroke();
+  });
+
+  // Crimson tear streaks running down from eyes
+  [175, 337].forEach((ex) => {
+    for (let k = -12; k <= 12; k += 8) {
+      const g = ctx.createLinearGradient(ex + k, 200, ex + k, 410);
+      g.addColorStop(0, 'rgba(115, 6, 6, 0.95)');
+      g.addColorStop(1, 'rgba(60, 2, 2, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(ex + k - 3, 205, 6, 175 + Math.random() * 45);
+    }
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class TheHollow {
   constructor(scene, difficulty = 'normal') {
     this.scene = scene;
@@ -35,83 +93,196 @@ export class TheHollow {
     this.escalation = 0;
     this.sawPlayerHide = false;
 
-    this.mesh = this._buildModel();
+    this.mesh = this._buildTerrifyingModel();
     this.mesh.position.copy(this.position);
     this.scene.add(this.mesh);
   }
 
-  _buildModel() {
+  _buildTerrifyingModel() {
     const root = new THREE.Group();
 
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0e1015, roughness: 0.82, metalness: 0.2 });
-    const ribMat = new THREE.MeshStandardMaterial({ color: 0x423834, roughness: 0.65 });
+    const fleshMat = new THREE.MeshStandardMaterial({ color: 0x1a0b0b, roughness: 0.72, metalness: 0.15 });
+    const bloodFleshMat = new THREE.MeshStandardMaterial({
+      color: 0x5c0808,
+      emissive: 0x260202,
+      emissiveIntensity: 0.55,
+      roughness: 0.35,
+      metalness: 0.2
+    });
+    const ragMat = new THREE.MeshStandardMaterial({ color: 0x16171a, roughness: 0.92 });
+    const boneMat = new THREE.MeshStandardMaterial({ color: 0xc2b7a3, roughness: 0.6 });
+    const maskTex = createBloodyMaskTexture();
     const maskMat = new THREE.MeshStandardMaterial({
-      color: 0xebe5d8,
-      emissive: 0x4d1818,
-      emissiveIntensity: 0.78,
+      map: maskTex,
+      emissive: 0x3b0c0c,
+      emissiveIntensity: 0.45,
       roughness: 0.42
     });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const toothMat = new THREE.MeshStandardMaterial({ color: 0xdfd3bc, roughness: 0.35 });
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.18, 1.25, 10), bodyMat);
-    torso.position.y = 1.54;
+    // Hunched emaciated torso + bloody exposed chest cavity
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.15, 1.18, 10), fleshMat);
+    torso.position.set(0, 1.52, 0.04);
+    torso.rotation.x = 0.12;
     root.add(torso);
 
-    for (let i = 0; i < 4; i++) {
-      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.22 - i * 0.012, 0.022, 6, 12, Math.PI), ribMat);
-      rib.position.set(0, 1.86 - i * 0.14, 0.05);
-      rib.rotation.x = Math.PI / 2;
+    const chestBlood = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), bloodFleshMat);
+    chestBlood.scale.set(1.0, 1.35, 0.6);
+    chestBlood.position.set(0, 1.68, 0.14);
+    root.add(chestBlood);
+
+    // Protruding curved ribs
+    for (let i = 0; i < 5; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.22 - i * 0.014, 0.02, 6, 12, Math.PI), boneMat);
+      rib.position.set(0, 1.9 - i * 0.12, 0.08);
+      rib.rotation.x = Math.PI / 2 + 0.1;
       root.add(rib);
     }
 
+    // Tattered dark hospital coat strips
+    for (let i = 0; i < 4; i++) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.04), ragMat);
+      const ang = (i - 1.5) * 0.65;
+      strip.position.set(Math.sin(ang) * 0.24, 1.05, -0.06 + Math.cos(ang) * 0.12);
+      strip.rotation.y = ang;
+      strip.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.08;
+      root.add(strip);
+    }
+
+    // ===== HORRIFYING HEAD WITH ARTICULATED BLOODY UNHINGING JAW =====
     this.headGroup = new THREE.Group();
-    this.headGroup.position.set(0, 2.36, 0.1);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 12), bodyMat);
-    skull.scale.set(0.88, 1.2, 0.96);
-    this.headGroup.add(skull);
+    this.headGroup.position.set(0, 2.24, 0.14);
 
-    const mask = new THREE.Mesh(
-      new THREE.SphereGeometry(0.22, 12, 10, -Math.PI * 0.42, Math.PI * 0.84, 0.24, Math.PI * 0.66),
-      maskMat
-    );
-    mask.scale.set(0.88, 1.18, 1.02);
-    mask.position.z = 0.036;
-    this.headGroup.add(mask);
+    // Upper cranium (bloodied porcelain restraint mask)
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), maskMat);
+    cranium.scale.set(0.92, 1.08, 1.02);
+    cranium.position.y = 0.06;
+    this.headGroup.add(cranium);
 
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat);
-    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat);
-    eyeL.position.set(-0.078, 0.035, 0.226);
-    eyeR.position.set(0.078, 0.035, 0.226);
-    this.headGroup.add(eyeL, eyeR);
+    // Deep sunken black eye sockets
+    const sockMat = new THREE.MeshBasicMaterial({ color: 0x040000 });
+    const sockL = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), sockMat);
+    const sockR = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), sockMat);
+    sockL.scale.set(1.15, 0.85, 0.6);
+    sockR.scale.set(1.15, 0.85, 0.6);
+    sockL.position.set(-0.088, 0.1, 0.21);
+    sockR.position.set(0.088, 0.1, 0.21);
+    this.headGroup.add(sockL, sockR);
 
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), new THREE.MeshBasicMaterial({ color: 0x050000 }));
-    mouth.scale.set(0.72, 1.65, 0.5);
-    mouth.position.set(0, -0.105, 0.215);
-    this.headGroup.add(mouth);
+    // Glowing red pinpoint eyes with tiny stark white glare
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeMat);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeMat);
+    eyeL.position.set(-0.088, 0.1, 0.242);
+    eyeR.position.set(0.088, 0.1, 0.242);
+    const pupL = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), pupilMat);
+    const pupR = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), pupilMat);
+    pupL.position.set(-0.088, 0.1, 0.262);
+    pupR.position.set(0.088, 0.1, 0.262);
+    this.headGroup.add(eyeL, eyeR, pupL, pupR);
 
+    // Dark bloody throat interior (visible when jaw unhinges!)
+    const throat = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bloodFleshMat);
+    throat.position.set(0, -0.06, 0.06);
+    this.headGroup.add(throat);
+
+    // Upper jagged teeth row (9 sharp bloodstained fangs)
+    const toothGeo = new THREE.ConeGeometry(0.015, 0.062, 5);
+    for (let i = -4; i <= 4; i++) {
+      const ang = i * 0.24;
+      const tooth = new THREE.Mesh(toothGeo, toothMat);
+      tooth.rotation.x = Math.PI; // point down
+      tooth.position.set(Math.sin(ang) * 0.135, -0.055, 0.09 + Math.cos(ang) * 0.135);
+      this.headGroup.add(tooth);
+    }
+
+    // Articulated Lower Bloody Jaw (hinges wide open during Jumpscare!)
+    this.jawGroup = new THREE.Group();
+    this.jawGroup.position.set(0, -0.07, 0.04);
+
+    const lowerJaw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.24), maskMat);
+    lowerJaw.position.set(0, -0.06, 0.09);
+    const jawBlood = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 0.25), bloodFleshMat);
+    jawBlood.position.set(0, -0.02, 0.09);
+    this.jawGroup.add(lowerJaw, jawBlood);
+
+    // Lower jagged teeth row (9 sharp fangs pointing UP)
+    for (let i = -4; i <= 4; i++) {
+      const ang = i * 0.24;
+      const tooth = new THREE.Mesh(toothGeo, toothMat);
+      tooth.position.set(Math.sin(ang) * 0.125, 0.015, 0.06 + Math.cos(ang) * 0.125);
+      this.jawGroup.add(tooth);
+    }
+
+    // Dripping bloody tongue inside jaw
+    const tongue = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.02, 0.16, 8), bloodFleshMat);
+    tongue.rotation.x = Math.PI / 2.2;
+    tongue.position.set(0, -0.01, 0.11);
+    this.jawGroup.add(tongue);
+
+    this.headGroup.add(this.jawGroup);
     root.add(this.headGroup);
 
-    const armGeo = new THREE.CylinderGeometry(0.058, 0.032, 1.38, 8);
-    this.armL = new THREE.Mesh(armGeo, bodyMat);
-    this.armL.position.set(-0.36, 1.5, 0.08);
-    this.armL.rotation.z = 0.14;
-    this.armR = new THREE.Mesh(armGeo, bodyMat);
-    this.armR.position.set(0.36, 1.5, 0.08);
-    this.armR.rotation.z = -0.14;
+    // ===== ELONGATED CLAWED ARMS (reaching out during Jumpscare!) =====
+    const buildArm = (side) => {
+      const armPivot = new THREE.Group();
+      armPivot.position.set(side * 0.34, 1.98, 0.06);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.68, 8), fleshMat);
+      upper.position.y = -0.34;
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.028, 0.68, 8), bloodFleshMat);
+      fore.position.set(0, -0.95, 0.14);
+      fore.rotation.x = -0.35;
+
+      // 5 Long Splayed Bloody Claws
+      const clawGeo = new THREE.ConeGeometry(0.012, 0.24, 5);
+      for (let c = -2; c <= 2; c++) {
+        const claw = new THREE.Mesh(clawGeo, boneMat);
+        claw.rotation.x = Math.PI - 0.3;
+        claw.rotation.z = c * 0.16;
+        claw.position.set(c * 0.028, -1.32, 0.28);
+        armPivot.add(claw);
+      }
+
+      armPivot.add(upper, fore);
+      return armPivot;
+    };
+
+    this.armL = buildArm(-1);
+    this.armR = buildArm(1);
     root.add(this.armL, this.armR);
 
-    const legGeo = new THREE.CylinderGeometry(0.082, 0.056, 1.05, 8);
-    this.legL = new THREE.Mesh(legGeo, bodyMat);
-    this.legL.position.set(-0.15, 0.52, 0);
-    this.legR = new THREE.Mesh(legGeo, bodyMat);
-    this.legR.position.set(0.15, 0.52, 0);
+    // Legs
+    const legGeo = new THREE.CylinderGeometry(0.08, 0.052, 1.08, 8);
+    this.legL = new THREE.Mesh(legGeo, fleshMat);
+    this.legL.position.set(-0.15, 0.54, 0);
+    this.legR = new THREE.Mesh(legGeo, fleshMat);
+    this.legR.position.set(0.15, 0.54, 0);
     root.add(this.legL, this.legR);
 
+    // Ominous crimson aura light
     this.auraLight = new THREE.PointLight(0xef2323, 4.6, 13.0, 1.4);
-    this.auraLight.position.set(0, 2.05, 0.36);
+    this.auraLight.position.set(0, 2.05, 0.38);
     root.add(this.auraLight);
 
     return root;
+  }
+
+  // Called during the cinematic 3-beat jumpscare lunge!
+  setJumpscarePose(jawOpen, t) {
+    // Snap jaw terrifyingly wide open + subtle chomping tremor
+    this.jawGroup.rotation.x = jawOpen * 0.88 + Math.sin(t * 48) * 0.08;
+    // Head violently twitching right at camera
+    this.headGroup.rotation.z = Math.sin(t * 34) * 0.18;
+    this.headGroup.rotation.y = Math.cos(t * 27) * 0.12;
+    this.headGroup.rotation.x = -0.06;
+    // Both bloody clawed arms thrust straight forward toward player's face!
+    this.armL.rotation.x = -1.55 + Math.sin(t * 32) * 0.15;
+    this.armL.rotation.z = -0.25;
+    this.armR.rotation.x = -1.55 - Math.sin(t * 32) * 0.15;
+    this.armR.rotation.z = 0.25;
+    this.auraLight.intensity = 9.5 + Math.sin(t * 50) * 3.5;
   }
 
   setEscalation(partsCollected) {
@@ -125,7 +296,7 @@ export class TheHollow {
     this.repathTimer = 0;
   }
 
-  stunFromFlare(duration = 4.2) {
+  stunFromFlare(duration = 4.5) {
     this.stunTimer = Math.max(this.stunTimer, duration);
     this.state = 'PATROL';
     this.loseSightTimer = 0;
@@ -170,7 +341,6 @@ export class TheHollow {
     const dz = pPos.z - this.position.z;
     const distToPlayer = Math.hypot(dx, dz);
 
-    // Check active flares blinding/stunning The Hollow
     for (const fl of activeFlares) {
       if (this.position.distanceTo(fl.position) < 4.2 && !fl.stunnedMonster) {
         fl.stunnedMonster = true;
@@ -181,8 +351,8 @@ export class TheHollow {
 
     if (this.stunTimer > 0) {
       this.stunTimer -= dt;
-      // Writhing blinded animation
       this.headGroup.rotation.z = Math.sin(this.animTime * 24) * 0.45;
+      this.jawGroup.rotation.x = 0.55;
       this.armL.rotation.x = -1.6;
       this.armR.rotation.x = -1.6;
       this.auraLight.intensity = 2.0 + Math.sin(this.animTime * 22) * 1.5;
@@ -276,16 +446,25 @@ export class TheHollow {
       if (prox > 0.08) audio.playMonsterGrowl(prox);
     }
 
+    // Procedural Horror Animation
     const stride = this.state === 'CHASE' ? 10.5 : 5.2;
     const swing = Math.sin(this.animTime * stride);
     this.legL.rotation.x = swing * 0.55;
     this.legR.rotation.x = -swing * 0.55;
-    this.armL.rotation.x = this.state === 'CHASE' ? -0.95 + swing * 0.25 : -swing * 0.35;
-    this.armR.rotation.x = this.state === 'CHASE' ? -0.95 - swing * 0.25 : swing * 0.35;
+    this.armL.rotation.x = this.state === 'CHASE' ? -1.05 + swing * 0.25 : -swing * 0.32;
+    this.armL.rotation.z = 0.1;
+    this.armR.rotation.x = this.state === 'CHASE' ? -1.05 - swing * 0.25 : swing * 0.32;
+    this.armR.rotation.z = -0.1;
+
+    // Jaw twitches open when chasing!
+    this.jawGroup.rotation.x = this.state === 'CHASE'
+      ? 0.42 + Math.sin(this.animTime * 14) * 0.14
+      : 0.12 + Math.max(0, Math.sin(this.animTime * 4)) * 0.08;
 
     const twitch = Math.sin(this.animTime * 19) > 0.94 ? (Math.random() - 0.5) * 0.58 : 0;
     this.headGroup.rotation.z = Math.sin(this.animTime * 2.1) * 0.14 + twitch;
     this.headGroup.rotation.y = Math.sin(this.animTime * 1.3) * 0.12;
+    this.headGroup.rotation.x = 0;
 
     this.auraLight.intensity = this.state === 'CHASE'
       ? 7.2 + Math.sin(this.animTime * 16) * 1.6
@@ -294,7 +473,7 @@ export class TheHollow {
     this.mesh.position.set(this.position.x, Math.abs(swing) * 0.05, this.position.z);
     this.mesh.rotation.y = this.yaw;
 
-    const catchDist = playerState.hidden ? (this.sawPlayerHide ? 1.55 : 0) : 1.18;
+    const catchDist = playerState.hidden ? (this.sawPlayerHide ? 1.55 : 0) : 1.22;
     const caught = catchDist > 0 && distToPlayer < catchDist;
 
     return { distToPlayer, state: this.state, caught };

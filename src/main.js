@@ -33,13 +33,11 @@ function applyTranslations() {
   updateBestRecord();
 }
 
-// Language toggle
 document.getElementById('btn-lang').addEventListener('click', () => {
   game.lang = game.lang === 'zh' ? 'en' : 'zh';
   applyTranslations();
 });
 
-// Difficulty selection
 document.querySelectorAll('.diff-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.diff-btn').forEach((b) => b.classList.remove('active'));
@@ -49,13 +47,16 @@ document.querySelectorAll('.diff-btn').forEach((btn) => {
   });
 });
 
-// Start Game
 document.getElementById('btn-start').addEventListener('click', () => {
   game.audio.init();
   game.startGame(selectedDiff);
 });
 
-// Pause / Resume / Restart / Quit
+// Title screen Jumpscare Demo button
+document.getElementById('btn-demo-scare').addEventListener('click', () => {
+  game.playJumpscareDemo();
+});
+
 document.getElementById('btn-pause').addEventListener('click', () => game.pauseGame());
 document.getElementById('btn-resume').addEventListener('click', () => game.resumeGame());
 document.getElementById('btn-restart-pause').addEventListener('click', () => game.startGame(selectedDiff));
@@ -64,17 +65,13 @@ document.getElementById('btn-quit').addEventListener('click', () => {
   updateBestRecord();
 });
 
-// End Screen Buttons
 document.getElementById('btn-play-again').addEventListener('click', () => game.startGame(selectedDiff));
 document.getElementById('btn-end-menu').addEventListener('click', () => {
   game.returnToMenu();
   updateBestRecord();
 });
 
-// Note Reader close
 document.getElementById('btn-close-note').addEventListener('click', () => game.closeNote());
-
-// HUD Quick Buttons
 document.getElementById('btn-map-toggle').addEventListener('click', () => game.toggleRadar());
 
 const btnMute = document.getElementById('btn-mute');
@@ -94,7 +91,6 @@ document.getElementById('btn-fullscreen').addEventListener('click', () => {
   }
 });
 
-// Settings
 const optSens = document.getElementById('opt-sens');
 const optSensVal = document.getElementById('opt-sens-val');
 optSens.addEventListener('input', () => {
@@ -111,5 +107,4 @@ document.getElementById('opt-touch').addEventListener('change', (e) => {
   game.controls.setTouchMode(e.target.value);
 });
 
-// Initial i18n
 applyTranslations();

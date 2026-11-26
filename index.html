@@ -31,48 +31,10 @@
       <div class="locker-hint" id="locker-hint-btn" data-i18n="lockerHint">正在屏息躲藏 — 按 [E] 或點擊離開</div>
     </div>
 
-    <!-- High-Impact Full-Screen Jumpscare Overlay -->
+    <!-- Transparent-Center Bloody Strobe Overlay so 3D Monster Lunge is Front & Center! -->
     <div id="jumpscare-overlay" class="overlay-fx hidden">
-      <div class="jumpscare-flash"></div>
-      <div class="jumpscare-face-wrap">
-        <svg id="jumpscare-face" viewBox="0 0 400 480" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <radialGradient id="maskGrad" cx="50%" cy="42%" r="55%">
-              <stop offset="0%" stop-color="#f5efe2"/>
-              <stop offset="65%" stop-color="#b8aa96"/>
-              <stop offset="100%" stop-color="#2a1916"/>
-            </radialGradient>
-            <filter id="glowRed">
-              <feGaussianBlur stdDeviation="4" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-          </defs>
-          <!-- Cracked Porcelain Restraint Mask -->
-          <path d="M200 26 C110 26 62 104 68 208 C74 316 112 438 200 456 C288 438 326 316 332 208 C338 104 290 26 200 26 Z" fill="url(#maskGrad)" stroke="#120909" stroke-width="8"/>
-          <!-- Deep Mask Cracks -->
-          <path d="M128 54 L152 126 L136 168 L168 214" fill="none" stroke="#180707" stroke-width="4.5"/>
-          <path d="M276 62 L248 134 L270 182" fill="none" stroke="#180707" stroke-width="4"/>
-          <path d="M198 30 L205 112 L192 152" fill="none" stroke="#180707" stroke-width="3.5"/>
-          <path d="M90 260 L146 284 L122 355" fill="none" stroke="#2c0808" stroke-width="3.5"/>
-          <!-- Hollow Bleeding Eye Sockets -->
-          <ellipse cx="142" cy="186" rx="40" ry="30" fill="#040101" transform="rotate(-8 142 186)"/>
-          <ellipse cx="258" cy="186" rx="40" ry="30" fill="#040101" transform="rotate(8 258 186)"/>
-          <!-- Blood Tears -->
-          <path d="M126 212 Q122 276 130 330" stroke="#7f0b0b" stroke-width="11" stroke-linecap="round" fill="none" opacity="0.9"/>
-          <path d="M150 214 Q154 256 146 294" stroke="#640808" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.85"/>
-          <path d="M270 212 Q278 282 266 342" stroke="#7f0b0b" stroke-width="12" stroke-linecap="round" fill="none" opacity="0.9"/>
-          <!-- Piercing Glowing Crimson Pupils -->
-          <circle cx="142" cy="186" r="9" fill="#ff1e1e" filter="url(#glowRed)"/>
-          <circle cx="142" cy="186" r="3.5" fill="#ffffff"/>
-          <circle cx="258" cy="186" r="9" fill="#ff1e1e" filter="url(#glowRed)"/>
-          <circle cx="258" cy="186" r="3.5" fill="#ffffff"/>
-          <!-- Unhinged Gaping Screaming Maw -->
-          <path d="M122 292 Q200 264 278 292 C294 346 276 426 200 434 C124 426 106 346 122 292 Z" fill="#050000" stroke="#450a0a" stroke-width="6"/>
-          <!-- Jagged Teeth -->
-          <path d="M134 296 L146 332 L158 294 L172 336 L186 292 L200 340 L214 292 L228 336 L242 294 L254 332 L266 296" fill="#d6ccb8" stroke="#1f1410" stroke-width="2"/>
-          <path d="M142 406 L156 368 L170 412 L185 370 L200 414 L215 370 L230 412 L244 368 L258 406" fill="#c7bca8" stroke="#1f1410" stroke-width="2"/>
-        </svg>
-      </div>
+      <div class="jumpscare-blood-ring"></div>
+      <div class="jumpscare-strobe"></div>
     </div>
 
     <!-- In-Game HUD -->
@@ -240,6 +202,7 @@
 
         <div class="menu-actions">
           <button id="btn-start" class="primary-btn" data-i18n="btnStart">進入第九病房</button>
+          <button id="btn-demo-scare" class="demo-scare-btn" data-i18n="btnDemoScare">被抓演出演示（高能預警）</button>
         </div>
 
         <div class="menu-footer">
@@ -291,7 +254,7 @@
       <div class="note-paper">
         <div class="note-header" id="note-title">病歷殘頁 #01</div>
         <div class="note-body" id="note-body"></div>
-        <button id="btn-close-note" class="primary-btn" data-i18n="btnCloseNote">收起紙條 [E / 點擊]</button>
+        <button id="btn-close-note" class="primary-btn" data-i18n="btnCloseNote">收起檔案</button>
       </div>
     </div>
 

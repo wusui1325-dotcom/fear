@@ -17,7 +17,7 @@ export class HorrorAudio {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.78;
+    this.master.gain.value = this.muted ? 0 : 0.8;
     this.master.connect(this.ctx.destination);
 
     const sr = this.ctx.sampleRate;
@@ -31,7 +31,7 @@ export class HorrorAudio {
   setMuted(m) {
     this.muted = m;
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(m ? 0 : 0.78, this.ctx.currentTime, 0.04);
+      this.master.gain.setTargetAtTime(m ? 0 : 0.8, this.ctx.currentTime, 0.04);
     }
   }
 
@@ -220,10 +220,60 @@ export class HorrorAudio {
     mod.stop(now + 1.3);
   }
 
+  // Beat 1 of Jumpscare: chilling sudden freeze, eerie tinnitus ring + rising sub-bass dread
+  playFreezeTension() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+
+    // Subtle heavy grab thud
+    const thud = this.ctx.createOscillator();
+    const thudG = this.ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(95, now);
+    thud.frequency.exponentialRampToValueAtTime(24, now + 0.28);
+    thudG.gain.setValueAtTime(0.45, now);
+    thudG.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    thud.connect(thudG);
+    thudG.connect(this.master);
+    thud.start(now);
+    thud.stop(now + 0.32);
+
+    // Rising high-pitched horror tinnitus ring
+    const ring = this.ctx.createOscillator();
+    const ringG = this.ctx.createGain();
+    ring.type = 'sine';
+    ring.frequency.setValueAtTime(2400, now);
+    ring.frequency.linearRampToValueAtTime(3400, now + 1.05);
+    ringG.gain.setValueAtTime(0.001, now);
+    ringG.gain.linearRampToValueAtTime(0.09, now + 0.95);
+    ringG.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+    ring.connect(ringG);
+    ringG.connect(this.master);
+    ring.start(now);
+    ring.stop(now + 1.12);
+
+    // Low eerie creaking riser
+    const riser = this.ctx.createOscillator();
+    const rG = this.ctx.createGain();
+    riser.type = 'sawtooth';
+    riser.frequency.setValueAtTime(48, now);
+    riser.frequency.exponentialRampToValueAtTime(115, now + 1.05);
+    const flt = this.ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.value = 260;
+    rG.gain.setValueAtTime(0.02, now);
+    rG.gain.linearRampToValueAtTime(0.24, now + 1.0);
+    rG.gain.exponentialRampToValueAtTime(0.001, now + 1.12);
+    riser.connect(flt);
+    flt.connect(rG);
+    rG.connect(this.master);
+    riser.start(now);
+    riser.stop(now + 1.14);
+  }
+
   playDoorSlam() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    // Heavy metallic bang + low rumble echo
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = 'triangle';
@@ -433,42 +483,39 @@ export class HorrorAudio {
     });
   }
 
-  // Intense multi-layered visceral jumpscare scream + sub-bass impact slam!
+  // Beat 2-3: Explosive piercing scream + sub-bass slam
   playJumpscare() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
 
-    // 1. Sub-bass chest slam
     const sub = this.ctx.createOscillator();
     const subG = this.ctx.createGain();
     sub.type = 'sine';
-    sub.frequency.setValueAtTime(110, now);
-    sub.frequency.exponentialRampToValueAtTime(22, now + 0.65);
-    subG.gain.setValueAtTime(0.85, now);
-    subG.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+    sub.frequency.setValueAtTime(125, now);
+    sub.frequency.exponentialRampToValueAtTime(20, now + 0.75);
+    subG.gain.setValueAtTime(0.95, now);
+    subG.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
     sub.connect(subG);
     subG.connect(this.master);
     sub.start(now);
-    sub.stop(now + 0.72);
+    sub.stop(now + 0.82);
 
-    // 2. Harsh tearing static roar
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1600, now);
-    filter.frequency.exponentialRampToValueAtTime(620, now + 1.15);
-    filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(1850, now);
+    filter.frequency.exponentialRampToValueAtTime(640, now + 1.25);
+    filter.Q.value = 1.2;
     const nGain = this.ctx.createGain();
-    nGain.gain.setValueAtTime(0.75, now);
-    nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+    nGain.gain.setValueAtTime(0.85, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
     src.connect(filter);
     filter.connect(nGain);
     nGain.connect(this.master);
-    src.start(now, 0, 1.22);
+    src.start(now, 0, 1.32);
 
-    // 3. Piercing dissonant horror shriek cluster with rapid FM vibrato
-    const freqs = [311, 466, 698, 932, 1396];
+    const freqs = [330, 523, 740, 1046, 1568];
     freqs.forEach((f, idx) => {
       const osc = this.ctx.createOscillator();
       const lfo = this.ctx.createOscillator();
@@ -476,23 +523,23 @@ export class HorrorAudio {
       const g = this.ctx.createGain();
 
       osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
-      osc.frequency.setValueAtTime(f * 1.18, now);
-      osc.frequency.exponentialRampToValueAtTime(f * 0.62, now + 1.1);
+      osc.frequency.setValueAtTime(f * 1.22, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.58, now + 1.2);
 
-      lfo.frequency.value = 34 + idx * 7;
-      lfoG.gain.value = 48;
+      lfo.frequency.value = 38 + idx * 9;
+      lfoG.gain.value = 58;
       lfo.connect(lfoG);
       lfoG.connect(osc.frequency);
 
-      g.gain.setValueAtTime(0.24, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+      g.gain.setValueAtTime(0.26, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
 
       osc.connect(g);
       g.connect(this.master);
       osc.start(now);
       lfo.start(now);
-      osc.stop(now + 1.18);
-      lfo.stop(now + 1.18);
+      osc.stop(now + 1.28);
+      lfo.stop(now + 1.28);
     });
   }
 
