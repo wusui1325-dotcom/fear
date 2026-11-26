@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050608" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>WARD 09: LAST BREATH | 第九病房：最後的呼吸</title>
+  <meta name="description" content="3D第一人稱心理恐怖逃離遊戲。探索停電的聖裘德療養院地下第九病房，在無面看護者的追獵下收集能源核心並逃出生天。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090c'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23d92626' stroke-width='4'/%3E%3Ccircle cx='25' cy='29' r='3' fill='%23ff3b3b'/%3E%3Ccircle cx='39' cy='29' r='3' fill='%23ff3b3b'/%3E%3Cpath d='M23 41 Q32 36 41 41' stroke='%23d92626' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Atmospheric Overlays -->
+    <div id="vignette-overlay" class="overlay-fx"></div>
+    <div id="danger-overlay" class="overlay-fx"></div>
+    <div id="scanline-overlay" class="overlay-fx"></div>
+    <div id="locker-overlay" class="overlay-fx hidden">
+      <div class="locker-slats">
+        <div class="slat"></div>
+        <div class="slat-gap"></div>
+        <div class="slat"></div>
+        <div class="slat-gap"></div>
+        <div class="slat"></div>
+        <div class="slat-gap"></div>
+        <div class="slat"></div>
+      </div>
+      <div class="locker-hint" data-i18n="lockerHint">正在屏息躲藏 — 按 [E] 或點擊離開</div>
+    </div>
+    <div id="jumpscare-overlay" class="overlay-fx hidden">
+      <div class="jumpscare-flash"></div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Bar -->
+      <div class="hud-top">
+        <div class="hud-objective-box">
+          <div class="hud-room-tag" id="hud-room">B3 入口大廳</div>
+          <div class="hud-objective" id="hud-objective">收集能源核心 (0 / 4)</div>
+          <div class="hud-cells" id="hud-cells">
+            <span class="cell-dot"></span>
+            <span class="cell-dot"></span>
+            <span class="cell-dot"></span>
+            <span class="cell-dot"></span>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <div class="hud-timer" id="hud-timer">00:00</div>
+          <div class="hud-top-btns">
+            <button id="btn-map-toggle" class="hud-icon-btn" title="Radar [M]" aria-label="Radar">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12 L18 7"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+            </button>
+            <button id="btn-mute" class="hud-icon-btn" title="Audio" aria-label="Audio">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path id="mute-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+            <button id="btn-fullscreen" class="hud-icon-btn" title="Fullscreen" aria-label="Fullscreen">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+            <button id="btn-pause" class="hud-icon-btn" title="Pause [ESC]" aria-label="Pause">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Radar / Blueprint Minimap -->
+      <div id="radar-wrap" class="radar-wrap">
+        <canvas id="radar-canvas" width="144" height="144"></canvas>
+        <div class="radar-label" id="radar-status">SCANNER</div>
+      </div>
+
+      <!-- Center Crosshair & Interact Prompt -->
+      <div id="crosshair" class="crosshair">
+        <div class="crosshair-dot"></div>
+      </div>
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <span class="prompt-key" id="prompt-key">E</span>
+        <span class="prompt-text" id="prompt-text">拾取能源核心</span>
+      </div>
+
+      <!-- Status Toast / Narrative Subtitles -->
+      <div id="toast-msg" class="toast-msg hidden"></div>
+
+      <!-- Bottom Vital Bars -->
+      <div class="hud-vitals">
+        <div class="vital-row">
+          <span class="vital-label" data-i18n="hudBattery">電量</span>
+          <div class="vital-bar"><div class="vital-fill battery-fill" id="bar-battery"></div></div>
+          <span class="vital-val" id="val-battery">100%</span>
+        </div>
+        <div class="vital-row">
+          <span class="vital-label" data-i18n="hudStamina">體力</span>
+          <div class="vital-bar"><div class="vital-fill stamina-fill" id="bar-stamina"></div></div>
+          <span class="vital-val" id="val-stamina">100%</span>
+        </div>
+        <div class="hud-stance" id="hud-stance"></div>
+      </div>
+
+      <!-- Desktop Keybind Hint -->
+      <div class="desktop-hints" id="desktop-hints" data-i18n="desktopHints">
+        WASD 移動 · Shift 衝刺 · C 蹲下 · F 手電筒 · E 互動/躲藏 · M 雷達 · ESC 暫停
+      </div>
+
+      <!-- Mobile Touch Controls (Auto-shown on touch devices or toggleable) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <!-- Left Joystick Zone -->
+        <div id="joystick-zone" class="joystick-zone">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-stick" class="joystick-stick"></div>
+          </div>
+        </div>
+
+        <!-- Right Touch-Look Zone -->
+        <div id="look-zone" class="look-zone"></div>
+
+        <!-- Right Action Buttons -->
+        <div class="touch-actions">
+          <button id="tbtn-interact" class="tbtn tbtn-interact" aria-label="Interact">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+            <span data-i18n="btnInteract">互動</span>
+          </button>
+          <div class="touch-action-row">
+            <button id="tbtn-light" class="tbtn tbtn-small active" aria-label="Flashlight">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/></svg>
+              <span data-i18n="btnLight">電筒</span>
+            </button>
+            <button id="tbtn-crouch" class="tbtn tbtn-small" aria-label="Crouch">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="3"/><path d="M7 20l2-5 3 2 3-2 2 5"/><path d="M9 13h6"/></svg>
+              <span data-i18n="btnCrouch">蹲下</span>
+            </button>
+            <button id="tbtn-sprint" class="tbtn tbtn-small" aria-label="Sprint">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span data-i18n="btnSprint">衝刺</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title / Start Screen -->
+    <div id="menu-screen" class="screen-modal">
+      <div class="menu-bg-glow"></div>
+      <div class="menu-card">
+        <div class="menu-top-row">
+          <span class="menu-badge">ST. JUDE SANATORIUM · B3</span>
+          <button id="btn-lang" class="chip-btn">EN / 繁中</button>
+        </div>
+
+        <h1 class="game-title">WARD 09</h1>
+        <p class="game-subtitle" data-i18n="subtitle">第九病房：最後的呼吸</p>
+        <p class="game-desc" data-i18n="menuDesc">
+          停電警報響起，緊急閘門已封鎖。尋找 4 枚能源核心重啟出口，善用金屬儲物櫃躲藏，別讓「無面看護者」聽見你的腳步。
+        </p>
+
+        <div class="menu-section">
+          <div class="section-label" data-i18n="selectDifficulty">選擇難度</div>
+          <div class="diff-grid" id="diff-grid">
+            <button class="diff-btn" data-diff="story">
+              <strong data-i18n="diffStory">探索</strong>
+              <span data-i18n="diffStorySub">較低威脅 · 沉浸體驗</span>
+            </button>
+            <button class="diff-btn active" data-diff="normal">
+              <strong data-i18n="diffNormal">噩夢</strong>
+              <span data-i18n="diffNormalSub">標準追獵 · 推薦遊玩</span>
+            </button>
+            <button class="diff-btn" data-diff="abyss">
+              <strong data-i18n="diffAbyss">深淵</strong>
+              <span data-i18n="diffAbyssSub">極速感知 · 極限逃生</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-start" class="primary-btn" data-i18n="btnStart">進入第九病房</button>
+        </div>
+
+        <div class="menu-footer">
+          <div class="best-record" id="best-record"></div>
+          <div class="tip-line" data-i18n="headphoneTip">建議配戴耳機遊玩 · 支援手機豎屏 / 橫屏 / 桌面鍵鼠</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause / Settings Modal -->
+    <div id="pause-screen" class="screen-modal hidden">
+      <div class="menu-card compact-card">
+        <h2 class="modal-title" data-i18n="pauseTitle">已暫停</h2>
+
+        <div class="setting-row">
+          <label for="opt-sens" data-i18n="optSens">視角靈敏度</label>
+          <input id="opt-sens" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+          <span id="opt-sens-val">1.0x</span>
+        </div>
+
+        <div class="setting-row">
+          <label for="opt-quality" data-i18n="optQuality">畫質設定</label>
+          <select id="opt-quality">
+            <option value="high" data-i18n="qualHigh">高畫質</option>
+            <option value="medium" selected data-i18n="qualMed">平衡 (推薦)</option>
+            <option value="low" data-i18n="qualLow">流暢省電</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <label for="opt-touch" data-i18n="optTouch">觸控搖桿介面</label>
+          <select id="opt-touch">
+            <option value="auto" selected data-i18n="touchAuto">自動偵測</option>
+            <option value="on" data-i18n="touchOn">強制顯示</option>
+            <option value="off" data-i18n="touchOff">隱藏</option>
+          </select>
+        </div>
+
+        <div class="modal-btn-stack">
+          <button id="btn-resume" class="primary-btn" data-i18n="btnResume">繼續逃離</button>
+          <button id="btn-restart-pause" class="secondary-btn" data-i18n="btnRestart">重新開始</button>
+          <button id="btn-quit" class="ghost-btn" data-i18n="btnMainMenu">返回主畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lore Note Reader Modal -->
+    <div id="note-screen" class="screen-modal hidden">
+      <div class="note-paper">
+        <div class="note-header" id="note-title">病歷殘頁 #01</div>
+        <div class="note-body" id="note-body"></div>
+        <button id="btn-close-note" class="primary-btn" data-i18n="btnCloseNote">收起紙條 [E / 點擊]</button>
+      </div>
+    </div>
+
+    <!-- End Game Screen (Victory or Caught) -->
+    <div id="end-screen" class="screen-modal hidden">
+      <div class="menu-card compact-card">
+        <div class="end-badge" id="end-badge">ESCAPED</div>
+        <h2 class="modal-title" id="end-title">成功逃離第九病房</h2>
+        <p class="end-desc" id="end-desc"></p>
+
+        <div class="stats-grid" id="end-stats"></div>
+
+        <div class="modal-btn-stack">
+          <button id="btn-play-again" class="primary-btn" data-i18n="btnPlayAgain">再次挑戰</button>
+          <button id="btn-end-menu" class="secondary-btn" data-i18n="btnMainMenu">返回主畫面</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
