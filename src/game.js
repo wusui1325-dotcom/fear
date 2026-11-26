@@ -60,7 +60,7 @@ export class HorrorGame {
     this.activeFlares = [];
     this.adrenalineTimer = 0;
 
-    // 3-Beat Cinematic Jumpscare State
+    // Cinematic Jumpscare State (Dead Freeze -> Sudden Whip-Left -> 3D Bloody Lunge)
     this.jsTime = 0;
     this.jsBaseYaw = 0;
     this.jsBasePitch = 0;
@@ -319,7 +319,7 @@ export class HorrorGame {
     this.showToast(peaceful ? this.t().toastStartPeaceful : this.t().toastStart, 4.5);
   }
 
-  // Title Screen "Preview Jumpscare Demo" — showcases the exact 3-beat cinematic capture!
+  // Title Screen Demo: completely normal frozen corridor view -> sudden violent whip-left + bloody lunge!
   playJumpscareDemo() {
     this.audio.init();
     this.audio.stopAmbient();
@@ -332,7 +332,6 @@ export class HorrorGame {
     document.getElementById('end-screen').classList.add('hidden');
     this.hudEl.classList.add('hidden');
 
-    // Place player in central dark corridor looking North
     const demoSpot = gridToWorld(12, 18);
     this.playerPos.set(demoSpot.x, 0, demoSpot.z);
     this.camera.position.set(demoSpot.x, 1.65, demoSpot.z);
@@ -572,10 +571,10 @@ export class HorrorGame {
     }
   }
 
-  // ===== 3-BEAT CINEMATIC JUMPSCARE =====
-  // Beat 1 (0.00-1.08s): Force freeze in place + eerie very slow pan RIGHT
-  // Beat 2 (1.08-1.24s): Sudden piercing shriek + violent whip turn LEFT
-  // Beat 3 (1.24-2.42s): Bloody 3D monster with wide-open jaw & claws lunges straight into camera!
+  // ===== ZERO-TELL DEAD FREEZE -> SUDDEN WHIP-LEFT -> BLOODY 3D OPEN-MAW LUNGE =====
+  // Beat 1 (0.00-0.85s): Frozen at exact original position & angle, 100% normal calm screen, zero weird cues!
+  // Beat 2 (0.85-0.99s): Sudden piercing shriek + violent whip turn LEFT straight into monster!
+  // Beat 3 (0.99-2.18s): Bloody 3D monster with wide-open jaw & claws lunges straight into camera!
   _triggerJumpscare(isDemo = false) {
     this.state = 'JUMPSCARE';
     this.jsDemoMode = isDemo;
@@ -583,36 +582,33 @@ export class HorrorGame {
     this.jsScreamed = false;
     this.jsBaseYaw = this.controls.yaw;
     this.jsBasePitch = this.controls.pitch;
-    this.jsTargetLeftYaw = this.jsBaseYaw + 0.92; // ~53 deg to the LEFT
+    this.jsTargetLeftYaw = this.jsBaseYaw + 1.02; // ~58 deg to the LEFT
 
     if (this.hiddenLocker) {
       this.hiddenLocker.mesh.visible = true;
       this.hiddenLocker = null;
     }
 
+    // Keep screen completely clean and normal during Beat 1 freeze (zero danger tint, zero glitch!)
     this.hudEl.classList.add('hidden');
     this.lockerOverlay.classList.add('hidden');
-    this.jumpscareOverlay.classList.add('hidden'); // shown on Beat 2 shriek!
+    this.jumpscareOverlay.classList.add('hidden');
     this.threatArcWrap.style.opacity = '0';
-    this.dangerOverlay.style.opacity = '0.25';
+    this.dangerOverlay.style.opacity = '0';
+    this.scanlineOverlay.classList.remove('glitch');
     this.controls.setEnabled(false);
     this.controls.exitDesktopLock();
 
-    // Cut ambient & play chilling dead-freeze tension riser
     this.audio.stopAmbient();
-    this.audio.playFreezeTension();
-    if (navigator.vibrate) navigator.vibrate(45);
-
-    // Hide handheld flashlight during cinematic capture
-    if (this.handFlashlight) this.handFlashlight.visible = false;
     if (this.jsFaceLight) this.jsFaceLight.intensity = 0;
 
-    // Position the 3D monster waiting to the player's LEFT (out of view while panning right!)
+    // Hide monster during Beat 1 so nothing weird (not even red aura) appears on the normal screen!
     const leftDir = new THREE.Vector3(-Math.sin(this.jsTargetLeftYaw), 0, -Math.cos(this.jsTargetLeftYaw));
+    this.monster.mesh.visible = false;
     this.monster.mesh.position.set(
-      this.camera.position.x + leftDir.x * 1.68,
-      this.camera.position.y - 2.24, // Align terrifying head/jaw directly with camera eye height!
-      this.camera.position.z + leftDir.z * 1.68
+      this.camera.position.x + leftDir.x * 1.65,
+      this.camera.position.y - 2.24,
+      this.camera.position.z + leftDir.z * 1.65
     );
     this.monster.mesh.lookAt(this.camera.position.x, this.monster.mesh.position.y, this.camera.position.z);
     this.monster.setJumpscarePose(0.25, 0);
@@ -625,56 +621,49 @@ export class HorrorGame {
 
     this.camera.rotation.order = 'YXZ';
 
-    if (t < 1.08) {
-      // BEAT 1: Forced freeze in place + very slow, dread-inducing pan to the RIGHT
-      const p = t / 1.08;
-      const ease = p * p * (3 - 2 * p);
-      const rightYaw = this.jsBaseYaw - 0.56 * ease; // negative yaw = pan right
-      const microTremor = Math.sin(t * 28) * 0.005 * p;
+    if (t < 0.85) {
+      // BEAT 1: Completely still at original position & original facing angle — zero weird visuals/audio!
+      this.camera.rotation.y = this.jsBaseYaw;
+      this.camera.rotation.x = this.jsBasePitch;
+      this.camera.rotation.z = 0;
 
-      this.camera.rotation.y = rightYaw + microTremor;
-      this.camera.rotation.x = this.jsBasePitch * (1 - ease * 0.5) - 0.04 * ease;
-      this.camera.rotation.z = -0.025 * ease;
-
-      // Flashlight flickers nervously as you slowly turn right
+      // Steady normal flashlight straight ahead
       this.flashlight.position.copy(this.camera.position);
-      const lookDir = new THREE.Vector3(0, 0, -5).applyEuler(this.camera.rotation);
+      const lookDir = new THREE.Vector3(0, 0, -6).applyEuler(this.camera.rotation);
       this.flashTarget.position.copy(this.camera.position).add(lookDir);
-      const flick = Math.sin(t * 42) > -0.25 ? 1 : 0.15;
-      this.flashlight.intensity = 22 * flick;
-      this.flashFill.intensity = 1.6 * flick;
-      this.dangerOverlay.style.opacity = String((0.25 + p * 0.35).toFixed(2));
-    } else if (t < 1.24) {
-      // BEAT 2: SUDDEN PIERCING SHRIEK + VIOLENT WHIP TURN TO THE LEFT!
+      this.flashlight.intensity = 34;
+      this.flashFill.intensity = 3.0;
+    } else if (t < 0.99) {
+      // BEAT 2: SUDDEN PIERCING SHRIEK + VIOLENT WHIP TURN STRAIGHT LEFT!
       if (!this.jsScreamed) {
         this.jsScreamed = true;
+        this.monster.mesh.visible = true;
+        if (this.handFlashlight) this.handFlashlight.visible = false;
         this.audio.playJumpscare();
         this.jumpscareOverlay.classList.remove('hidden');
         this.scanlineOverlay.classList.add('glitch');
         if (navigator.vibrate) navigator.vibrate([160, 30, 240, 30, 380]);
       }
 
-      const p = (t - 1.08) / 0.16;
-      const whip = 1 - Math.pow(1 - p, 3); // violent snap ease-out
-      const startRightYaw = this.jsBaseYaw - 0.56;
-      this.camera.rotation.y = startRightYaw + (this.jsTargetLeftYaw - startRightYaw) * whip;
-      this.camera.rotation.x = 0.04 * whip;
+      const p = (t - 0.85) / 0.14;
+      const whip = 1 - Math.pow(1 - p, 3);
+      this.camera.rotation.y = this.jsBaseYaw + (this.jsTargetLeftYaw - this.jsBaseYaw) * whip;
+      this.camera.rotation.x = this.jsBasePitch * (1 - whip) + 0.04 * whip;
       this.camera.rotation.z = (Math.random() - 0.5) * 0.14;
 
-      // Snap monster jaw wide open & illuminate its bloody face!
       this.monster.setJumpscarePose(whip, t);
       this.jsFaceLight.position.set(
         this.camera.position.x + leftDir.x * 0.55,
         this.camera.position.y + 0.05,
         this.camera.position.z + leftDir.z * 0.55
       );
-      this.jsFaceLight.intensity = 18;
+      this.jsFaceLight.intensity = 20;
       this.flashlight.intensity = 34;
-    } else if (t < 2.42) {
+    } else if (t < 2.18) {
       // BEAT 3: BLOODY WIDE-OPEN MAW & CLAWS LUNGE STRAIGHT AT CAMERA!
-      const p = Math.min(1, (t - 1.24) / 0.72);
+      const p = Math.min(1, (t - 0.99) / 0.68);
       const lungeEase = 1 - Math.pow(1 - p, 2.4);
-      const dist = 1.62 - lungeEase * 1.12; // lunges from 1.62m right down to 0.50m into the lens!
+      const dist = 1.62 - lungeEase * 1.12;
 
       this.monster.mesh.position.set(
         this.camera.position.x + leftDir.x * dist,
@@ -684,15 +673,13 @@ export class HorrorGame {
       this.monster.mesh.lookAt(this.camera.position.x, this.monster.mesh.position.y, this.camera.position.z);
       this.monster.setJumpscarePose(1.0, t);
 
-      // Violent horror camera shake
       this.camera.rotation.y = this.jsTargetLeftYaw + (Math.random() - 0.5) * 0.12;
       this.camera.rotation.x = 0.04 + (Math.random() - 0.5) * 0.11;
       this.camera.rotation.z = (Math.random() - 0.5) * 0.24;
 
-      // Stark strobing crimson/cold-white close-up lighting on the bloody open maw
       const strobe = Math.sin(t * 68) > 0;
       this.jsFaceLight.color.setHex(strobe ? 0xffe4e4 : 0xff1e1e);
-      this.jsFaceLight.intensity = strobe ? 22 : 14;
+      this.jsFaceLight.intensity = strobe ? 24 : 15;
       this.jsFaceLight.position.set(
         this.camera.position.x + leftDir.x * Math.max(0.22, dist * 0.5),
         this.camera.position.y + 0.05,
@@ -701,7 +688,6 @@ export class HorrorGame {
       this.flashlight.intensity = 28;
       this.flashTarget.position.copy(this.monster.mesh.position).add(new THREE.Vector3(0, 2.2, 0));
     } else {
-      // End of Jumpscare sequence
       this.camera.rotation.z = 0;
       this.scanlineOverlay.classList.remove('glitch');
       this.jumpscareOverlay.classList.add('hidden');
