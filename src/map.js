@@ -4,7 +4,6 @@ export const CELL_SIZE = 3.2;
 export const WALL_HEIGHT = 3.4;
 
 // 21x21 interconnected hospital ward layout (B3 - Ward 09)
-// '#' = wall, '.' = walkable floor
 export const MAP_GRID = [
   '#####################',
   '#...#...........#...#',
@@ -65,7 +64,6 @@ export function getRoomKey(gx, gz) {
   return 'corridor';
 }
 
-// Fast 2D grid raycast for Line-of-Sight
 export function hasLineOfSight(x1, z1, x2, z2) {
   const dx = x2 - x1;
   const dz = z2 - z1;
@@ -81,7 +79,6 @@ export function hasLineOfSight(x1, z1, x2, z2) {
   return true;
 }
 
-// BFS pathfinding on grid returning array of {gx, gz} from start to goal (excluding start)
 export function findGridPath(startGx, startGz, goalGx, goalGz) {
   if (startGx === goalGx && startGz === goalGz) return [];
   if (isWall(goalGx, goalGz)) return [];
@@ -131,7 +128,6 @@ export function findGridPath(startGx, startGz, goalGx, goalGz) {
   return path;
 }
 
-// Circle vs Grid Wall collision resolution (smooth wall sliding)
 export function resolveWallCollision(pos, radius = 0.44) {
   const gx = Math.floor(pos.x / CELL_SIZE);
   const gz = Math.floor(pos.z / CELL_SIZE);
@@ -161,7 +157,6 @@ export function resolveWallCollision(pos, radius = 0.44) {
           pos.x += (dx / dist) * overlap;
           pos.z += (dz / dist) * overlap;
         } else {
-          // Center inside wall fallback
           pos.z -= radius;
         }
       }
@@ -169,9 +164,9 @@ export function resolveWallCollision(pos, radius = 0.44) {
   }
 }
 
-// Curated gameplay coordinates (all verified walkable)
 export const PLAYER_SPAWN = { gx: 10, gz: 18 };
-export const MONSTER_SPAWN = { gx: 10, gz: 2 };
+// Spawn monster in Central Reception (closer so player feels threat sooner, still safe distance ~25m)
+export const MONSTER_SPAWN = { gx: 10, gz: 10 };
 export const EXIT_GATE_POS = { gx: 10, gz: 19 };
 
 export const PATROL_WAYPOINTS = [
@@ -191,7 +186,6 @@ export const PATROL_WAYPOINTS = [
   { gx: 14, gz: 7 }
 ];
 
-// 6 Hiding lockers: { gx, gz, wallDir: 'N'|'S'|'E'|'W' }
 export const LOCKER_SPECS = [
   { gx: 5, gz: 15, wallDir: 'S' },
   { gx: 15, gz: 15, wallDir: 'S' },
@@ -201,15 +195,14 @@ export const LOCKER_SPECS = [
   { gx: 15, gz: 5, wallDir: 'N' }
 ];
 
-// 7 candidate rooms for 4 Power Cells (4 randomly picked per run)
 const CELL_CANDIDATES = [
-  { gx: 1, gz: 1 },   // Surgery NW
-  { gx: 19, gz: 1 },  // Boiler NE
-  { gx: 10, gz: 1 },  // Morgue North
-  { gx: 1, gz: 11 },  // Isolation West
-  { gx: 19, gz: 11 }, // Records East
-  { gx: 1, gz: 18 },  // Pharmacy SW
-  { gx: 19, gz: 18 }  // Archive SE
+  { gx: 1, gz: 1 },
+  { gx: 19, gz: 1 },
+  { gx: 10, gz: 1 },
+  { gx: 1, gz: 11 },
+  { gx: 19, gz: 11 },
+  { gx: 1, gz: 18 },
+  { gx: 19, gz: 18 }
 ];
 
 const BATTERY_SPECS = [
@@ -237,14 +230,13 @@ const FLUORESCENT_LOCS = [
   { gx: 17, gz: 15, flicker: true }
 ];
 
-export function buildWardLevel(scene, textures, quality = 'medium') {
+export function buildWardLevel(scene, textures, quality = 'medium', peaceful = false) {
   const levelGroup = new THREE.Group();
   scene.add(levelGroup);
 
-  // Materials
   const wallMat = new THREE.MeshStandardMaterial({
     map: textures.wall,
-    roughness: 0.88,
+    roughness: 0.85,
     metalness: 0.08
   });
 
@@ -253,7 +245,7 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
   floorTex.repeat.set(GRID_W, GRID_H);
   const floorMat = new THREE.MeshStandardMaterial({
     map: floorTex,
-    roughness: 0.82,
+    roughness: 0.8,
     metalness: 0.1
   });
 
@@ -262,11 +254,10 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
   ceilTex.repeat.set(GRID_W, GRID_H);
   const ceilMat = new THREE.MeshStandardMaterial({
     map: ceilTex,
-    roughness: 0.95,
+    roughness: 0.92,
     metalness: 0.05
   });
 
-  // Floor & Ceiling planes
   const totalW = GRID_W * CELL_SIZE;
   const totalH = GRID_H * CELL_SIZE;
 
@@ -280,7 +271,6 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
   ceiling.position.set(totalW / 2, WALL_HEIGHT, totalH / 2);
   levelGroup.add(ceiling);
 
-  // Instanced Walls for ultra-smooth 60fps draw calls!
   const wallCoords = [];
   for (let gz = 0; gz < GRID_H; gz++) {
     for (let gx = 0; gx < GRID_W; gx++) {
@@ -298,7 +288,7 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
   wallInst.instanceMatrix.needsUpdate = true;
   levelGroup.add(wallInst);
 
-  // Emergency Exit Blast Gate on South wall of (10, 19)
+  // Emergency Exit Blast Gate
   const exitPos = gridToWorld(EXIT_GATE_POS.gx, EXIT_GATE_POS.gz);
   const exitDoorMat = new THREE.MeshStandardMaterial({
     map: textures.exitDoor,
@@ -309,20 +299,19 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
   exitDoor.position.set(exitPos.x, 1.38, exitPos.z + CELL_SIZE * 0.45);
   levelGroup.add(exitDoor);
 
-  // Exit beacon light (Red when locked -> Green when unlocked)
   const beaconMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
   const beaconMesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.14), beaconMat);
   beaconMesh.position.set(exitPos.x, 2.95, exitPos.z + CELL_SIZE * 0.42);
   levelGroup.add(beaconMesh);
 
-  const exitLight = new THREE.PointLight(0xef4444, 2.6, 11, 1.8);
+  const exitLight = new THREE.PointLight(0xef4444, 3.8, 14, 1.5);
   exitLight.position.set(exitPos.x, 2.7, exitPos.z + CELL_SIZE * 0.18);
   levelGroup.add(exitLight);
 
-  // Ceiling Fluorescent Fixtures & Flicker Lights
+  // Ceiling Fluorescent Fixtures & Lights
   const flickerLights = [];
-  const fixtureMat = new THREE.MeshBasicMaterial({ color: 0xb7d4dc });
-  const maxPointLights = quality === 'low' ? 3 : quality === 'medium' ? 5 : FLUORESCENT_LOCS.length;
+  const fixtureMat = new THREE.MeshBasicMaterial({ color: peaceful ? 0xf8fafc : 0xb7d4dc });
+  const maxPointLights = peaceful ? FLUORESCENT_LOCS.length : (quality === 'low' ? 3 : quality === 'medium' ? 5 : FLUORESCENT_LOCS.length);
 
   FLUORESCENT_LOCS.forEach((loc, idx) => {
     const p = gridToWorld(loc.gx, loc.gz);
@@ -331,20 +320,22 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
     levelGroup.add(tube);
 
     if (idx < maxPointLights) {
-      const pl = new THREE.PointLight(0x9ec5cf, loc.flicker ? 1.1 : 0.85, 11, 2.0);
+      const intensity = peaceful ? 4.8 : (loc.flicker ? 2.2 : 1.7);
+      const dist = peaceful ? 24 : 14;
+      const pl = new THREE.PointLight(peaceful ? 0xf0f7ff : 0xa8d4e0, intensity, dist, 1.4);
       pl.position.set(p.x, WALL_HEIGHT - 0.35, p.z);
       levelGroup.add(pl);
       flickerLights.push({
         light: pl,
         tube,
-        flicker: loc.flicker,
-        baseIntensity: loc.flicker ? 1.15 : 0.85,
+        flicker: peaceful ? false : loc.flicker,
+        baseIntensity: intensity,
         phase: Math.random() * 100
       });
     }
   });
 
-  // Atmospheric Medical Props (stretchers & tables in non-blocking spots)
+  // Medical Stretchers
   const propMat = new THREE.MeshStandardMaterial({ color: 0x3b4248, roughness: 0.65, metalness: 0.45 });
   const sheetMat = new THREE.MeshStandardMaterial({ color: 0x7b8280, roughness: 0.92, metalness: 0.05 });
   const stretcherSpots = [
@@ -372,7 +363,7 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
     levelGroup.add(g);
   });
 
-  // Hiding Lockers
+  // Hiding Lockers with visible top green LED strip so players can spot them during chases
   const lockers = [];
   const lockerBodyMat = new THREE.MeshStandardMaterial({ color: 0x20272b, roughness: 0.6, metalness: 0.55 });
   const lockerFrontMat = new THREE.MeshStandardMaterial({
@@ -384,10 +375,16 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
     lockerBodyMat, lockerBodyMat, lockerBodyMat, lockerBodyMat,
     lockerFrontMat, lockerBodyMat
   ];
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
 
   LOCKER_SPECS.forEach((spec, idx) => {
     const wp = gridToWorld(spec.gx, spec.gz);
+    const group = new THREE.Group();
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.25, 0.8), lockerMats);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.06), ledMat);
+    led.position.set(0, 1.04, 0.42);
+    group.add(mesh, led);
+
     let rotY = 0;
     let ox = 0;
     let oz = 0;
@@ -399,32 +396,31 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
     if (spec.wallDir === 'W') { ox = -wallOff; rotY = Math.PI / 2; exitOx = 0.9; }
     if (spec.wallDir === 'E') { ox = wallOff; rotY = -Math.PI / 2; exitOx = -0.9; }
 
-    mesh.position.set(wp.x + ox, 1.125, wp.z + oz);
-    mesh.rotation.y = rotY;
-    levelGroup.add(mesh);
+    group.position.set(wp.x + ox, 1.125, wp.z + oz);
+    group.rotation.y = rotY;
+    levelGroup.add(group);
 
     lockers.push({
       id: `locker_${idx}`,
       type: 'locker',
-      mesh,
-      position: mesh.position.clone(),
+      mesh: group,
+      position: group.position.clone(),
       hidePos: new THREE.Vector3(wp.x + ox, 1.55, wp.z + oz),
       exitPos: new THREE.Vector3(wp.x + ox + exitOx, 0, wp.z + oz + exitOz),
-      peekYaw: rotY // looking straight out of locker
+      peekYaw: rotY
     });
   });
 
-  // Pick 4 randomized Power Cell locations
+  // 4 randomized Power Cells
   const shuffled = [...CELL_CANDIDATES].sort(() => Math.random() - 0.5).slice(0, 4);
   const interactables = [];
 
-  // Power Cells (glowing cyan energy cores on metallic pedestals)
   const pedMat = new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: 0.6, metalness: 0.6 });
   const cellGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.48, 14);
   const cellMat = new THREE.MeshStandardMaterial({
     color: 0x38bdf8,
     emissive: 0x0ea5e9,
-    emissiveIntensity: 1.5,
+    emissiveIntensity: 1.8,
     roughness: 0.2,
     metalness: 0.4
   });
@@ -446,7 +442,7 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
     group.position.set(wp.x, 1.12, wp.z);
     levelGroup.add(group);
 
-    const glow = new THREE.PointLight(0x38bdf8, 1.8, 7.5, 2.0);
+    const glow = new THREE.PointLight(0x38bdf8, 3.2, 9.5, 1.6);
     glow.position.set(wp.x, 1.25, wp.z);
     levelGroup.add(glow);
 
@@ -467,7 +463,7 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
   const batMat = new THREE.MeshStandardMaterial({
     color: 0xf59e0b,
     emissive: 0xd97706,
-    emissiveIntensity: 0.7,
+    emissiveIntensity: 0.9,
     roughness: 0.35
   });
   BATTERY_SPECS.forEach((loc, i) => {
@@ -491,8 +487,8 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
   const noteGeo = new THREE.PlaneGeometry(0.42, 0.56);
   const noteMat = new THREE.MeshStandardMaterial({
     color: 0xe6dcc8,
-    emissive: 0x3f3626,
-    emissiveIntensity: 0.35,
+    emissive: 0x5c4e38,
+    emissiveIntensity: 0.5,
     side: THREE.DoubleSide,
     roughness: 0.9
   });
@@ -515,24 +511,27 @@ export function buildWardLevel(scene, textures, quality = 'medium') {
     });
   });
 
-  // Atmospheric floating dust motes
-  const dustCount = quality === 'low' ? 120 : 280;
-  const dustPos = new Float32Array(dustCount * 3);
-  for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = Math.random() * totalW;
-    dustPos[i * 3 + 1] = 0.2 + Math.random() * (WALL_HEIGHT - 0.4);
-    dustPos[i * 3 + 2] = Math.random() * totalH;
+  // Floating dust motes (omitted in peaceful clean mode)
+  const dustCount = peaceful ? 0 : (quality === 'low' ? 120 : 260);
+  let dustPoints = null;
+  if (dustCount > 0) {
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = Math.random() * totalW;
+      dustPos[i * 3 + 1] = 0.2 + Math.random() * (WALL_HEIGHT - 0.4);
+      dustPos[i * 3 + 2] = Math.random() * totalH;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xaab8bf,
+      size: 0.055,
+      transparent: true,
+      opacity: 0.32
+    });
+    dustPoints = new THREE.Points(dustGeo, dustMat);
+    levelGroup.add(dustPoints);
   }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({
-    color: 0xaab8bf,
-    size: 0.055,
-    transparent: true,
-    opacity: 0.35
-  });
-  const dustPoints = new THREE.Points(dustGeo, dustMat);
-  levelGroup.add(dustPoints);
 
   return {
     levelGroup,

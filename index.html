@@ -28,7 +28,7 @@
         <div class="slat-gap"></div>
         <div class="slat"></div>
       </div>
-      <div class="locker-hint" data-i18n="lockerHint">正在屏息躲藏 — 按 [E] 或點擊離開</div>
+      <div class="locker-hint" id="locker-hint-btn" data-i18n="lockerHint">正在屏息躲藏 — 按 [E] 或點擊離開</div>
     </div>
     <div id="jumpscare-overlay" class="overlay-fx hidden">
       <div class="jumpscare-flash"></div>
@@ -46,6 +46,13 @@
             <span class="cell-dot"></span>
             <span class="cell-dot"></span>
             <span class="cell-dot"></span>
+          </div>
+          <!-- EMF Threat Sensor -->
+          <div class="emf-row" id="emf-row">
+            <span class="emf-label" id="emf-label">EMF 安全</span>
+            <div class="emf-bars" id="emf-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
           </div>
         </div>
 
@@ -74,14 +81,21 @@
         <div class="radar-label" id="radar-status">SCANNER</div>
       </div>
 
+      <!-- 360 Directional Threat Indicator around Center -->
+      <div id="threat-arc-wrap" class="threat-arc-wrap">
+        <svg viewBox="0 0 120 120" width="120" height="120">
+          <path d="M 32 14 A 52 52 0 0 1 88 14" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
       <!-- Center Crosshair & Interact Prompt -->
       <div id="crosshair" class="crosshair">
         <div class="crosshair-dot"></div>
       </div>
-      <div id="interact-prompt" class="interact-prompt hidden">
+      <button id="interact-prompt" class="interact-prompt hidden" type="button">
         <span class="prompt-key" id="prompt-key">E</span>
         <span class="prompt-text" id="prompt-text">拾取能源核心</span>
-      </div>
+      </button>
 
       <!-- Status Toast / Narrative Subtitles -->
       <div id="toast-msg" class="toast-msg hidden"></div>
@@ -106,19 +120,16 @@
         WASD 移動 · Shift 衝刺 · C 蹲下 · F 手電筒 · E 互動/躲藏 · M 雷達 · ESC 暫停
       </div>
 
-      <!-- Mobile Touch Controls (Auto-shown on touch devices or toggleable) -->
+      <!-- Mobile Touch Controls -->
       <div id="touch-controls" class="touch-controls hidden">
-        <!-- Left Joystick Zone -->
         <div id="joystick-zone" class="joystick-zone">
           <div id="joystick-base" class="joystick-base">
             <div id="joystick-stick" class="joystick-stick"></div>
           </div>
         </div>
 
-        <!-- Right Touch-Look Zone -->
         <div id="look-zone" class="look-zone"></div>
 
-        <!-- Right Action Buttons -->
         <div class="touch-actions">
           <button id="tbtn-interact" class="tbtn tbtn-interact" aria-label="Interact">
             <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
@@ -158,8 +169,12 @@
         </p>
 
         <div class="menu-section">
-          <div class="section-label" data-i18n="selectDifficulty">選擇難度</div>
+          <div class="section-label" data-i18n="selectDifficulty">選擇模式與難度</div>
           <div class="diff-grid" id="diff-grid">
+            <button class="diff-btn diff-peaceful" data-diff="peaceful">
+              <strong data-i18n="diffPeaceful">和平 (全亮)</strong>
+              <span data-i18n="diffPeacefulSub">無怪物 · 全場照明自由探索</span>
+            </button>
             <button class="diff-btn" data-diff="story">
               <strong data-i18n="diffStory">探索</strong>
               <span data-i18n="diffStorySub">較低威脅 · 沉浸體驗</span>

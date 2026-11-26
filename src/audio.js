@@ -20,7 +20,6 @@ export class HorrorAudio {
     this.master.gain.value = this.muted ? 0 : 0.72;
     this.master.connect(this.ctx.destination);
 
-    // Pre-generate 2s white noise buffer for breath/static/footsteps/creaks
     const sr = this.ctx.sampleRate;
     this.noiseBuffer = this.ctx.createBuffer(1, sr * 2, sr);
     const data = this.noiseBuffer.getChannelData(0);
@@ -36,13 +35,30 @@ export class HorrorAudio {
     }
   }
 
-  startAmbient() {
+  startAmbient(peaceful = false) {
     this.init();
     if (!this.ctx || this.running) return;
     this.running = true;
 
     const now = this.ctx.currentTime;
-    // Deep sub-bass drone (two detuned oscillators)
+    if (peaceful) {
+      // Soft clean ventilation hum only
+      const hiss = this.ctx.createBufferSource();
+      hiss.buffer = this.noiseBuffer;
+      hiss.loop = true;
+      const hFilter = this.ctx.createBiquadFilter();
+      hFilter.type = 'lowpass';
+      hFilter.frequency.value = 260;
+      const hGain = this.ctx.createGain();
+      hGain.gain.value = 0.015;
+      hiss.connect(hFilter);
+      hFilter.connect(hGain);
+      hGain.connect(this.master);
+      hiss.start(now);
+      this.ambientNodes = [hiss, hGain];
+      return;
+    }
+
     const osc1 = this.ctx.createOscillator();
     const osc2 = this.ctx.createOscillator();
     const lfo = this.ctx.createOscillator();
@@ -66,7 +82,7 @@ export class HorrorAudio {
     lfoGain.connect(filter.frequency);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.16, now + 2.0);
+    gain.gain.linearRampToValueAtTime(0.15, now + 2.0);
 
     osc1.connect(filter);
     osc2.connect(filter);
@@ -77,7 +93,6 @@ export class HorrorAudio {
     osc2.start(now);
     lfo.start(now);
 
-    // Subtle cold air hiss
     const hiss = this.ctx.createBufferSource();
     hiss.buffer = this.noiseBuffer;
     hiss.loop = true;
@@ -133,17 +148,72 @@ export class HorrorAudio {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(72 + Math.random() * 12, now);
-    osc.frequency.exponentialRampToValueAtTime(28, now + 0.22);
+    osc.frequency.setValueAtTime(76 + Math.random() * 12, now);
+    osc.frequency.exponentialRampToValueAtTime(26, now + 0.24);
 
-    const vol = Math.min(0.45, proximity * 0.42);
+    const vol = Math.min(0.48, proximity * 0.45);
     gain.gain.setValueAtTime(vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
 
     osc.connect(gain);
     gain.connect(this.master);
     osc.start(now);
-    osc.stop(now + 0.25);
+    osc.stop(now + 0.27);
+  }
+
+  // Eerie guttural monster growl / raspy whisper so players clearly feel its presence
+  playMonsterGrowl(proximity = 0.5) {
+    if (!this.ctx || this.muted || proximity <= 0.04) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const mod = this.ctx.createOscillator();
+    const modGain = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(92 + Math.random() * 20, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 1.15);
+
+    mod.type = 'sine';
+    mod.frequency.value = 18 + Math.random() * 10;
+    modGain.gain.value = 16;
+    mod.connect(modGain);
+    modGain.connect(osc.frequency);
+
+    filter.type = 'bandpass';
+    filter.frequency.value = 320;
+    filter.Q.value = 3.2;
+
+    const amp = Math.min(0.32, 0.05 + proximity * 0.28);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(amp, now + 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    mod.start(now);
+    osc.stop(now + 1.25);
+    mod.stop(now + 1.25);
+  }
+
+  // Subtle radar sonar ping when entity is within sensor range
+  playMotionPing(intensity = 0.5) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 920 + intensity * 460;
+    const amp = 0.035 + intensity * 0.065;
+    gain.gain.setValueAtTime(amp, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.1);
   }
 
   playHeartbeat(intensity) {
@@ -187,7 +257,6 @@ export class HorrorAudio {
   playLocker(entering = true) {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    // Metallic creak + latch thud
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sawtooth';
@@ -255,7 +324,6 @@ export class HorrorAudio {
   playChaseSting() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    // Dissonant horror string screech
     [587.33, 622.25, 830.61].forEach((freq) => {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -268,7 +336,7 @@ export class HorrorAudio {
       filter.frequency.value = 1350;
       filter.Q.value = 3;
 
-      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
       osc.connect(filter);
       filter.connect(gain);
@@ -281,7 +349,6 @@ export class HorrorAudio {
   playJumpscare() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    // Harsh distorted burst + metallic shriek
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     const filter = this.ctx.createBiquadFilter();

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {
-  CELL_SIZE,
   MONSTER_SPAWN,
   PATROL_WAYPOINTS,
   findGridPath,
@@ -14,15 +13,14 @@ export class TheHollow {
     this.scene = scene;
     this.difficulty = difficulty;
 
-    // Difficulty tuning
     const presets = {
-      story:  { patrolSpeed: 1.95, chaseSpeed: 3.35, sightRange: 11.5, hearRange: 8.5, loseTime: 4.0 },
-      normal: { patrolSpeed: 2.35, chaseSpeed: 4.15, sightRange: 14.5, hearRange: 11.5, loseTime: 5.5 },
-      abyss:  { patrolSpeed: 2.75, chaseSpeed: 4.75, sightRange: 17.5, hearRange: 14.5, loseTime: 7.0 }
+      story:  { patrolSpeed: 1.95, chaseSpeed: 3.35, sightRange: 12.0, hearRange: 9.0, loseTime: 4.0 },
+      normal: { patrolSpeed: 2.35, chaseSpeed: 4.15, sightRange: 15.0, hearRange: 12.0, loseTime: 5.5 },
+      abyss:  { patrolSpeed: 2.75, chaseSpeed: 4.75, sightRange: 18.0, hearRange: 15.0, loseTime: 7.0 }
     };
     this.cfg = presets[difficulty] || presets.normal;
 
-    this.state = 'PATROL'; // PATROL | INVESTIGATE | CHASE
+    this.state = 'PATROL';
     this.position = gridToWorld(MONSTER_SPAWN.gx, MONSTER_SPAWN.gz);
     this.yaw = 0;
 
@@ -31,8 +29,9 @@ export class TheHollow {
     this.loseSightTimer = 0;
     this.investigateTarget = null;
     this.stepTimer = 0;
+    this.growlTimer = 4.5;
     this.animTime = 0;
-    this.escalation = 0; // 0..4 based on cells collected
+    this.escalation = 0;
     this.sawPlayerHide = false;
 
     this.mesh = this._buildModel();
@@ -44,28 +43,26 @@ export class TheHollow {
     const root = new THREE.Group();
 
     const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0x101215,
-      roughness: 0.85,
-      metalness: 0.15
+      color: 0x111318,
+      roughness: 0.8,
+      metalness: 0.18
     });
     const ribMat = new THREE.MeshStandardMaterial({
-      color: 0x2c2927,
-      roughness: 0.7
+      color: 0x3b3532,
+      roughness: 0.65
     });
     const maskMat = new THREE.MeshStandardMaterial({
-      color: 0xd8d3c8,
-      emissive: 0x261a1a,
-      emissiveIntensity: 0.35,
-      roughness: 0.5
+      color: 0xe6e0d4,
+      emissive: 0x451a1a,
+      emissiveIntensity: 0.72,
+      roughness: 0.45
     });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2626 });
 
-    // Gaunt elongated torso
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 1.15, 10), bodyMat);
     torso.position.y = 1.48;
     root.add(torso);
 
-    // Subtle exposed ribs
     for (let i = 0; i < 4; i++) {
       const rib = new THREE.Mesh(new THREE.TorusGeometry(0.21 - i * 0.012, 0.02, 6, 12, Math.PI), ribMat);
       rib.position.set(0, 1.78 - i * 0.13, 0.05);
@@ -73,35 +70,33 @@ export class TheHollow {
       root.add(rib);
     }
 
-    // Head group (for eerie twitching)
     this.headGroup = new THREE.Group();
     this.headGroup.position.set(0, 2.24, 0.08);
     const skull = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), bodyMat);
     skull.scale.set(0.88, 1.18, 0.95);
     this.headGroup.add(skull);
 
-    // Pale cracked porcelain mask on front
-    const mask = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10, -Math.PI * 0.42, Math.PI * 0.84, 0.25, Math.PI * 0.65), maskMat);
+    const mask = new THREE.Mesh(
+      new THREE.SphereGeometry(0.21, 12, 10, -Math.PI * 0.42, Math.PI * 0.84, 0.25, Math.PI * 0.65),
+      maskMat
+    );
     mask.scale.set(0.88, 1.16, 1.0);
     mask.position.z = 0.035;
     this.headGroup.add(mask);
 
-    // Glowing crimson pinprick eyes
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), eyeMat);
-    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), eyeMat);
-    eyeL.position.set(-0.075, 0.03, 0.215);
-    eyeR.position.set(0.075, 0.03, 0.215);
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+    eyeL.position.set(-0.075, 0.03, 0.218);
+    eyeR.position.set(0.075, 0.03, 0.218);
     this.headGroup.add(eyeL, eyeR);
 
-    // Hollow gaping mouth
-    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0x050101 }));
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), new THREE.MeshBasicMaterial({ color: 0x050101 }));
     mouth.scale.set(0.7, 1.5, 0.5);
-    mouth.position.set(0, -0.1, 0.205);
+    mouth.position.set(0, -0.1, 0.208);
     this.headGroup.add(mouth);
 
     root.add(this.headGroup);
 
-    // Long unnerving arms
     const armGeo = new THREE.CylinderGeometry(0.055, 0.035, 1.25, 8);
     this.armL = new THREE.Mesh(armGeo, bodyMat);
     this.armL.position.set(-0.34, 1.45, 0.06);
@@ -111,7 +106,6 @@ export class TheHollow {
     this.armR.rotation.z = -0.14;
     root.add(this.armL, this.armR);
 
-    // Legs
     const legGeo = new THREE.CylinderGeometry(0.08, 0.055, 1.0, 8);
     this.legL = new THREE.Mesh(legGeo, bodyMat);
     this.legL.position.set(-0.15, 0.5, 0);
@@ -119,9 +113,9 @@ export class TheHollow {
     this.legR.position.set(0.15, 0.5, 0);
     root.add(this.legL, this.legR);
 
-    // Subtle crimson terror aura light
-    this.auraLight = new THREE.PointLight(0xdc2626, 1.1, 6.5, 2.0);
-    this.auraLight.position.set(0, 2.0, 0.3);
+    // Stronger ominous red corner-spilling aura so player sees red glow before it rounds a corner
+    this.auraLight = new THREE.PointLight(0xef2323, 4.4, 12.5, 1.4);
+    this.auraLight.position.set(0, 2.0, 0.35);
     root.add(this.auraLight);
 
     return root;
@@ -138,9 +132,28 @@ export class TheHollow {
     this.repathTimer = 0;
   }
 
-  _pickNewPatrolTarget() {
+  _pickNewPatrolTarget(playerPos) {
     const cur = worldToGrid(this.position.x, this.position.z);
-    // Pick a waypoint not too close to current position
+    const pg = worldToGrid(playerPos.x, playerPos.z);
+
+    // 55% of the time, bias patrol toward a waypoint in the player's general region (min 4 tiles away)
+    // so the monster feels genuinely active and stalking the ward
+    if (Math.random() < 0.55) {
+      const candidates = PATROL_WAYPOINTS
+        .map((w) => ({
+          w,
+          dPlayer: Math.hypot(w.gx - pg.gx, w.gz - pg.gz),
+          dSelf: Math.hypot(w.gx - cur.gx, w.gz - cur.gz)
+        }))
+        .filter((item) => item.dSelf > 3 && item.dPlayer >= 4 && item.dPlayer <= 11);
+
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(Math.random() * candidates.length)].w;
+        this.path = findGridPath(cur.gx, cur.gz, pick.gx, pick.gz);
+        return;
+      }
+    }
+
     let best = PATROL_WAYPOINTS[Math.floor(Math.random() * PATROL_WAYPOINTS.length)];
     for (let tries = 0; tries < 5; tries++) {
       const cand = PATROL_WAYPOINTS[Math.floor(Math.random() * PATROL_WAYPOINTS.length)];
@@ -159,7 +172,6 @@ export class TheHollow {
     const dz = pPos.z - this.position.z;
     const distToPlayer = Math.hypot(dx, dz);
 
-    // Effective detection range based on flashlight & crouch
     const lightMult = playerState.flashlightOn ? 1.2 : 0.62;
     const crouchMult = playerState.crouching ? 0.72 : 1.0;
     const effSight = (this.cfg.sightRange + this.escalation * 0.9) * lightMult * crouchMult;
@@ -170,17 +182,14 @@ export class TheHollow {
 
     const prevState = this.state;
 
-    // Detection logic
     if (canSee) {
       this.state = 'CHASE';
       this.loseSightTimer = this.cfg.loseTime;
       this.investigateTarget = pPos.clone();
     } else if (playerState.hidden && this.sawPlayerHide) {
-      // Monster saw player enter locker -> keeps chasing!
       this.state = 'CHASE';
     } else if (this.state === 'CHASE') {
       if (playerState.hidden && !this.sawPlayerHide) {
-        // Player slipped into locker unseen -> lose aggro quickly
         this.loseSightTimer -= dt * 2.4;
       } else {
         this.loseSightTimer -= dt;
@@ -197,16 +206,17 @@ export class TheHollow {
 
     if (prevState !== 'CHASE' && this.state === 'CHASE') {
       audio.playChaseSting();
+      if (navigator.vibrate) navigator.vibrate([80, 40, 140]);
+    } else if (prevState === 'PATROL' && this.state === 'INVESTIGATE') {
+      audio.playMonsterGrowl(Math.max(0.25, 1 - distToPlayer / 24));
     }
 
-    // Speed & Pathing
     const speedBoost = 1 + this.escalation * 0.065;
     const speed = (this.state === 'CHASE' ? this.cfg.chaseSpeed : this.cfg.patrolSpeed) * speedBoost;
 
     this.repathTimer -= dt;
     if (this.state === 'CHASE') {
       if (canSee && distToPlayer < 8.0) {
-        // Direct pursuit
         this._moveToward(pPos.x, pPos.z, speed, dt);
       } else if (this.repathTimer <= 0 || this.path.length === 0) {
         const cur = worldToGrid(this.position.x, this.position.z);
@@ -230,17 +240,25 @@ export class TheHollow {
       }
     } else {
       if (this.path.length === 0) {
-        this._pickNewPatrolTarget();
+        this._pickNewPatrolTarget(pPos);
       }
       this._followPath(speed, dt);
     }
 
-    // Footstep sound scaled by proximity
+    // Spatial footsteps
     this.stepTimer -= dt * (this.state === 'CHASE' ? 1.75 : 1.0);
     if (this.stepTimer <= 0) {
-      this.stepTimer = 0.62;
-      const prox = Math.max(0, 1 - distToPlayer / 20);
-      if (prox > 0.05) audio.playMonsterStep(prox);
+      this.stepTimer = 0.6;
+      const prox = Math.max(0, 1 - distToPlayer / 24);
+      if (prox > 0.04) audio.playMonsterStep(prox);
+    }
+
+    // Periodic eerie growl when within 24m so player knows it's out there
+    this.growlTimer -= dt;
+    if (this.growlTimer <= 0) {
+      this.growlTimer = (this.state === 'CHASE' ? 3.5 : 7.5) + Math.random() * 5;
+      const prox = Math.max(0, 1 - distToPlayer / 26);
+      if (prox > 0.08) audio.playMonsterGrowl(prox);
     }
 
     // Procedural Horror Animation
@@ -251,17 +269,17 @@ export class TheHollow {
     this.armL.rotation.x = this.state === 'CHASE' ? -0.95 + swing * 0.25 : -swing * 0.35;
     this.armR.rotation.x = this.state === 'CHASE' ? -0.95 - swing * 0.25 : swing * 0.35;
 
-    // Eerie head twitch
     const twitch = Math.sin(this.animTime * 19) > 0.94 ? (Math.random() - 0.5) * 0.55 : 0;
     this.headGroup.rotation.z = Math.sin(this.animTime * 2.1) * 0.14 + twitch;
     this.headGroup.rotation.y = Math.sin(this.animTime * 1.3) * 0.12;
 
-    this.auraLight.intensity = this.state === 'CHASE' ? 2.4 + Math.sin(this.animTime * 16) * 0.6 : 0.85;
+    this.auraLight.intensity = this.state === 'CHASE'
+      ? 6.8 + Math.sin(this.animTime * 16) * 1.4
+      : 4.0 + Math.sin(this.animTime * 3) * 0.5;
 
     this.mesh.position.set(this.position.x, Math.abs(swing) * 0.05, this.position.z);
     this.mesh.rotation.y = this.yaw;
 
-    // Catch check
     const catchDist = playerState.hidden ? (this.sawPlayerHide ? 1.55 : 0) : 1.18;
     const caught = catchDist > 0 && distToPlayer < catchDist;
 

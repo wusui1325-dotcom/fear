@@ -2,7 +2,9 @@ export const TRANSLATIONS = {
   zh: {
     subtitle: '第九病房：最後的呼吸',
     menuDesc: '停電警報響起，緊急閘門已封鎖。尋找 4 枚能源核心重啟出口，善用金屬儲物櫃躲藏，別讓「無面看護者」聽見你的腳步。',
-    selectDifficulty: '選擇難度',
+    selectDifficulty: '選擇模式與難度',
+    diffPeaceful: '和平 (全亮)',
+    diffPeacefulSub: '無怪物 · 全場照明自由探索',
     diffStory: '探索',
     diffStorySub: '較低威脅 · 沉浸體驗',
     diffNormal: '噩夢',
@@ -38,10 +40,15 @@ export const TRANSLATIONS = {
     btnPlayAgain: '再次挑戰',
     objCollect: (n, total) => `收集能源核心 (${n} / ${total})`,
     objEscape: '電力已恢復！衝回入口大廳逃離！',
+    emfPeaceful: '和平模式 · 安全',
+    emfSafe: 'EMF 穩定 · 遠處巡邏中',
+    emfNear: 'EMF 異常 · 怪物正在附近！',
+    emfHunt: '警告！無面看護者正在追獵你！',
     stanceCrouch: '潛行模式 (腳步靜音)',
     stanceSprint: '衝刺中 (高噪音)',
     stanceHidden: '躲藏於儲物櫃內',
     stanceLightOff: '電筒已關閉 (低能見度)',
+    stancePeaceful: '和平全亮模式 (無限電量)',
     promptCell: '拾取能源核心',
     promptBattery: '拾取備用電池',
     promptNote: '閱讀殘留病歷',
@@ -50,18 +57,24 @@ export const TRANSLATIONS = {
     promptExitLocked: (rem) => `逃生閘門已封鎖 (尚欠 ${rem} 枚核心)`,
     promptExitOpen: '啟動緊急逃生閘門！',
     toastStart: '緊急備用照明已失效。找到 4 枚能源核心，逃離這裡。',
+    toastStartPeaceful: '已進入和平全亮模式：無怪物威脅，可自由參觀第九病房並收集 4 枚能源核心。',
+    toastMonsterIntro: '【威脅偵測】走廊深處傳來沉重拖行聲——「無面看護者」已甦醒，留意 EMF 與雷達紅點！',
     toastCell: (n, total) => n < total
       ? `取得能源核心 (${n}/${total}) — 走廊深處傳來沉重的拖行聲…`
       : '全部 4 枚能源核心已集齊！入口大廳的緊急閘門已解鎖，快逃！',
+    toastCellPeaceful: (n, total) => n < total
+      ? `取得能源核心 (${n}/${total})`
+      : '全部 4 枚能源核心已集齊！前往入口大廳開啟緊急閘門。',
     toastBattery: '手電筒電量已補充 +45%',
     toastLockerSaw: '牠看見你躲進去了！快出來逃跑！',
     toastBatteryLow: '手電筒電量極低！尋找電池或暫時關閉省電。',
     toastLocked: (rem) => `閘門電力不足，還需要 ${rem} 枚能源核心。`,
     radarOk: '藍圖掃描',
-    radarWarn: '訊號干擾!',
+    radarWarn: '目標逼近!',
     endWinBadge: 'ESCAPED',
     endWinTitle: '成功逃離第九病房',
     endWinDesc: '厚重的防爆閘門在你身後轟然關閉，將無面看護者的嘶吼永遠隔絕在 B3 黑暗之中。',
+    endWinDescPeaceful: '你已完整探索聖裘德療養院 B3 第九病房並重啟了緊急出口閘門。準備好挑戰噩夢模式了嗎？',
     endLoseBadge: 'TERMINATED',
     endLoseTitle: '你未能逃出生天',
     endLoseDesc: '冰冷的指節扣住了你的喉嚨。手電筒墜落地面，照亮了最後一幕裂開的蒼白面具。',
@@ -83,7 +96,7 @@ export const TRANSLATIONS = {
     notes: [
       {
         title: '值班醫師日誌 #04',
-        body: '11月19日 02:14\n\n備用發電機的 4 枚能源核心被保全人員分散鎖在不同翼區。如果停電了，千萬別一直開著強光手電筒奔跑——那個東西對光線和急促腳步極度敏感。\n\n如果聽見心跳聲蓋過一切，立刻找最近的金屬儲物櫃躲起來。'
+        body: '11月19日 02:14\n\n備用發電機的 4 枚能源核心被保全人員分散鎖在不同翼區。如果停電了，千萬別一直開著強光手電筒奔跑——那個東西對光線和急促腳步極度敏感。\n\n如果聽見心跳聲蓋過一切，立刻找帶有綠色指示燈的金屬儲物櫃躲起來。'
       },
       {
         title: '保全備忘錄：關於「牠」',
@@ -95,14 +108,16 @@ export const TRANSLATIONS = {
       },
       {
         title: '沾血的逃生便條',
-        body: '我只差最後一枚核心了……電量快耗盡了，但藥房和手術室的桌邊通常還有備用電池。\n\n藍圖掃描器（右上角雷達）會自動記錄走過的房間，並在你接近怪物時產生雜訊干擾。祝你好運。'
+        body: '我只差最後一枚核心了……電量快耗盡了，但藥房和手術室的桌邊通常還有備用電池。\n\n藍圖掃描器（右上角雷達）會自動記錄走過的房間，並在怪物靠近時標出脈衝紅點與方位警訊。祝你好運。'
       }
     ]
   },
   en: {
     subtitle: 'WARD 09: LAST BREATH',
     menuDesc: 'Power has failed and the blast door is sealed. Recover 4 Power Cells to restore the exit, hide in metal lockers, and stay silent while The Hollow hunts.',
-    selectDifficulty: 'SELECT DIFFICULTY',
+    selectDifficulty: 'SELECT MODE & DIFFICULTY',
+    diffPeaceful: 'PEACEFUL',
+    diffPeacefulSub: 'Full bright · No monster, free roam',
     diffStory: 'STORY',
     diffStorySub: 'Lower threat · Atmospheric',
     diffNormal: 'NIGHTMARE',
@@ -138,10 +153,15 @@ export const TRANSLATIONS = {
     btnPlayAgain: 'PLAY AGAIN',
     objCollect: (n, total) => `Find Power Cells (${n} / ${total})`,
     objEscape: 'POWER RESTORED! RUN TO THE EXIT GATE!',
+    emfPeaceful: 'PEACEFUL · SAFE',
+    emfSafe: 'EMF STABLE · STALKER PATROLLING',
+    emfNear: 'EMF SPIKE · ENTITY NEARBY!',
+    emfHunt: 'DANGER! THE HOLLOW IS HUNTING YOU!',
     stanceCrouch: 'STEALTH (SILENT)',
     stanceSprint: 'SPRINTING (LOUD)',
     stanceHidden: 'HIDDEN IN LOCKER',
     stanceLightOff: 'FLASHLIGHT OFF (LOW VIS)',
+    stancePeaceful: 'PEACEFUL FULL-BRIGHT MODE',
     promptCell: 'Take Power Cell',
     promptBattery: 'Take Battery',
     promptNote: 'Read Medical Note',
@@ -150,18 +170,24 @@ export const TRANSLATIONS = {
     promptExitLocked: (rem) => `Exit Sealed (${rem} cells left)`,
     promptExitOpen: 'ACTIVATE EMERGENCY EXIT!',
     toastStart: 'Emergency power failed. Find 4 Power Cells and escape.',
+    toastStartPeaceful: 'Peaceful Full-Bright Mode active: no monsters. Explore Ward 09 freely and collect all 4 Power Cells.',
+    toastMonsterIntro: '[THREAT DETECTED] Heavy footsteps echo down the hall — The Hollow is hunting. Watch your EMF & radar!',
     toastCell: (n, total) => n < total
       ? `Power Cell acquired (${n}/${total}) — Something stirs in the dark…`
       : 'All 4 Power Cells secured! The Exit Gate in the Lobby is unlocked!',
+    toastCellPeaceful: (n, total) => n < total
+      ? `Power Cell acquired (${n}/${total})`
+      : 'All 4 Power Cells secured! Head to the Lobby to open the Exit Gate.',
     toastBattery: 'Flashlight battery recharged +45%',
     toastLockerSaw: 'IT SAW YOU HIDE! GET OUT!',
     toastBatteryLow: 'Battery critical! Find a battery or switch off your light.',
     toastLocked: (rem) => `Insufficient power. ${rem} more Power Cell(s) required.`,
     radarOk: 'BLUEPRINT',
-    radarWarn: 'INTERFERENCE!',
+    radarWarn: 'ENTITY CLOSE!',
     endWinBadge: 'ESCAPED',
     endWinTitle: 'YOU ESCAPED WARD 09',
     endWinDesc: 'The blast gate slams shut behind you, sealing The Hollow inside the pitch-black B3 wing.',
+    endWinDescPeaceful: 'You explored every wing of St. Jude Ward 09 and restored the exit gate. Ready for Nightmare mode?',
     endLoseBadge: 'TERMINATED',
     endLoseTitle: 'CAUGHT IN THE DARK',
     endLoseDesc: 'Ice-cold fingers close around your throat. Your flashlight hits the tile floor, illuminating a cracked pale mask.',
@@ -183,7 +209,7 @@ export const TRANSLATIONS = {
     notes: [
       {
         title: 'DOCTOR LOG #04',
-        body: 'Nov 19, 02:14 AM\n\nSecurity locked the 4 backup Power Cells across separate wings. If the lights die, do NOT sprint with your flashlight blazing—The Hollow locks onto bright beams and heavy footsteps.\n\nWhen your heartbeat drowns out everything, slip into a metal locker.'
+        body: 'Nov 19, 02:14 AM\n\nSecurity locked the 4 backup Power Cells across separate wings. If the lights die, do NOT sprint with your flashlight blazing—The Hollow locks onto bright beams and heavy footsteps.\n\nWhen your heartbeat drowns out everything, slip into a metal locker marked with a green LED.'
       },
       {
         title: 'SECURITY MEMO: PROTOCOL 09',
@@ -195,7 +221,7 @@ export const TRANSLATIONS = {
       },
       {
         title: 'BLOODSTAINED NOTE',
-        body: 'Only one cell left... My battery is nearly dead, though spare batteries are usually left in the Pharmacy and Surgery desks.\n\nYour blueprint scanner maps rooms as you explore and glitches when it gets close. Good luck.'
+        body: 'Only one cell left... My battery is nearly dead, though spare batteries are usually left in the Pharmacy and Surgery desks.\n\nYour blueprint scanner maps rooms as you explore and pings crimson motion blips when it draws close. Good luck.'
       }
     ]
   }
