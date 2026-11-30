@@ -1,0 +1,25 @@
+name: Package production build
+on: [push]
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/release/physical-horror'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ec0cf10c2be7cbc05171156bae843f4e3a99d822
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test ward-rules.test.js
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fear-production-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
