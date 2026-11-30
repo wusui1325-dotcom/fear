@@ -18,7 +18,14 @@ export class HorrorAudio {
     this.ctx = new AC();
     this.master = this.ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.8;
-    this.master.connect(this.ctx.destination);
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.2;
+    this.master.connect(limiter);
+    limiter.connect(this.ctx.destination);
 
     const sr = this.ctx.sampleRate;
     this.noiseBuffer = this.ctx.createBuffer(1, sr * 2, sr);
@@ -81,7 +88,7 @@ export class HorrorAudio {
     lfoGain.connect(filter.frequency);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.16, now + 1.8);
+    gain.gain.linearRampToValueAtTime(0.075, now + 1.8);
 
     osc1.connect(filter);
     osc2.connect(filter);
@@ -119,7 +126,7 @@ export class HorrorAudio {
     this.ambientNodes = [];
   }
 
-  playFootstep(sprinting = false) {
+  playFootstep(sprinting = false, hardSurface = false, crouching = false) {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
@@ -127,11 +134,11 @@ export class HorrorAudio {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = (sprinting ? 300 : 210) + Math.random() * 65;
+    filter.frequency.value = (hardSurface ? 580 : sprinting ? 300 : 210) + Math.random() * 65;
     filter.Q.value = 2.2;
 
     const gain = this.ctx.createGain();
-    const vol = sprinting ? 0.2 : 0.1;
+    const vol = (crouching ? 0.034 : sprinting ? 0.2 : 0.1) * (hardSurface ? 1.15 : 1);
     gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
 
@@ -560,6 +567,69 @@ export class HorrorAudio {
       osc.start(t);
       osc.stop(t + 1.45);
     });
+  }
+
+  playWardCue({ pan = 0, distance = 8, occluded = false, kind = 'metal' } = {}) {
+    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const vent = kind === 'vent';
+    const attenuation = 1 / (1 + Math.max(0, distance) * 0.13);
+    const amp = attenuation * (occluded ? 0.48 : 1);
+    const bus = ctx.createBiquadFilter();
+    bus.type = 'lowpass';
+    bus.frequency.value = occluded ? 400 : 2800;
+    const stereo = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    if (stereo) {
+      stereo.pan.value = Math.max(-0.9, Math.min(0.9, pan * (occluded ? 0.65 : 1)));
+      bus.connect(stereo);
+      stereo.connect(this.master);
+    } else {
+      bus.connect(this.master);
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.setValueAtTime(vent ? 860 : 1250, now);
+    band.frequency.exponentialRampToValueAtTime(vent ? 440 : 570, now + 0.4);
+    band.Q.value = vent ? 0.9 : 2.6;
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.linearRampToValueAtTime(amp * (vent ? 0.07 : 0.15), now + (vent ? 0.16 : 0.025));
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.54);
+    noise.connect(band);
+    band.connect(envelope);
+    envelope.connect(bus);
+
+    if (!vent) {
+      for (const [offset, frequency, volume] of [[0.014, 298, 0.11], [0.12, 467, 0.045]]) {
+        const time = now + offset;
+        const ring = ctx.createOscillator();
+        const decay = ctx.createGain();
+        ring.type = 'triangle';
+        ring.frequency.setValueAtTime(frequency, time);
+        ring.frequency.exponentialRampToValueAtTime(frequency * 0.84, time + 0.21);
+        decay.gain.setValueAtTime(0.0001, time);
+        decay.gain.linearRampToValueAtTime(amp * volume, time + 0.009);
+        decay.gain.exponentialRampToValueAtTime(0.0001, time + 0.29);
+        ring.connect(decay);
+        decay.connect(bus);
+        ring.onended = () => { ring.disconnect(); decay.disconnect(); };
+        ring.start(time);
+        ring.stop(time + 0.31);
+      }
+    }
+
+    noise.onended = () => {
+      noise.disconnect();
+      band.disconnect();
+      envelope.disconnect();
+      bus.disconnect();
+      if (stereo) stereo.disconnect();
+    };
+    noise.start(now, Math.random(), 0.56);
   }
 
   playDistantCreak() {

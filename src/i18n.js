@@ -73,8 +73,8 @@ export const TRANSLATIONS = {
     toastStartPeaceful: '已進入和平全亮模式：無怪物威脅，可自由探索 7 大特色翼區與 6 份劇情檔案。',
     toastMonsterIntro: '【威脅偵測】走廊深處傳來沉重拖行與低吼——「09號實驗體」正在巡邏，按 [Q] 可投擲信號彈致盲牠！',
     toastPart: (name, n, total) => n < total
-      ? `已取得【${name}】(${n}/${total}) — 遠處鐵門猛然甩上，牠變得更躁動了！`
-      : '全部 4 項逃生零件已集齊！全區紅色警報響起，衝回入口大廳逃離！',
+      ? `已取得【${name}】(${n}/${total})`
+      : '零件已集齊。返回入口大廳啟動防爆門；啟動時會響起警報。',
     toastPartPeaceful: (name, n, total) => n < total
       ? `已取得【${name}】(${n}/${total})`
       : '全部 4 項零件已集齊！前往入口大廳開啟防爆門。',
@@ -220,8 +220,8 @@ export const TRANSLATIONS = {
     toastStartPeaceful: 'Peaceful Full-Bright Mode: no monsters. Explore all 7 wings and read all 6 classified dossiers freely.',
     toastMonsterIntro: '[THREAT DETECTED] Heavy dragging footsteps echo down the hall — Subject 09 is loose. Press [Q] to drop a blinding flare!',
     toastPart: (name, n, total) => n < total
-      ? `Recovered [${name}] (${n}/${total}) — A heavy steel door slams in the distance!`
-      : 'All 4 Escape Parts secured! Red lockdown alarm active — run to the Lobby Exit!',
+      ? `Recovered [${name}] (${n}/${total})`
+      : 'All parts recovered. Return to the lobby and activate the blast gate. The alarm will sound.',
     toastPartPeaceful: (name, n, total) => n < total
       ? `Recovered [${name}] (${n}/${total})`
       : 'All 4 Escape Parts secured! Head to the Lobby to open the Exit Gate.',

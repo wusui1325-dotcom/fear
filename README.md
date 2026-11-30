@@ -6,6 +6,11 @@ A 3D First-Person Psychological Horror Escape web game built with **Three.js**, 
 
 ## Gameplay & Features
 
+- Follow worn hospital floor markings and inspect physical components. Horror modes dim component glows so the flashlight and nearby fixtures matter.
+- The Hollow reacts to sight and movement noise. It investigates the last place it saw or heard you; crouching and walls reduce, but do not eliminate, noise.
+- Recover the four parts, activate the lobby gate, survive the opening cycle, then walk through the doorway. Starting the motor triggers the alarm in horror modes.
+
+
 - **Atmospheric 3D Hospital Ward**: Explore the abandoned B3 sector of St. Jude Sanatorium (Lobby, Reception, Surgery, Morgue, Pharmacy, Records, Boiler Room, Isolation Wing) with procedural PBR-style textures, dynamic fog, flickering fluorescent lights, and floating dust motes.
 - **Smart 3-State Horror AI (`The Hollow`)**: Uses grid BFS pathfinding and 2D line-of-sight raycasting (`PATROL` → `INVESTIGATE` → `CHASE`). Reacts to sprinting footsteps and flashlight beams, and escalates as you collect more Power Cells.
 - **Stealth & Hiding Lockers**: Crouch to silence footsteps, toggle your flashlight to stay hidden in darkness, or slip inside metal lockers to peek through the vent slats while The Hollow stalks past.
