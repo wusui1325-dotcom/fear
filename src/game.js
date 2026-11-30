@@ -229,7 +229,7 @@ export class HorrorGame {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.renderer.setSize(w, h, false);
-    this.film?.resize(w, h);
+    // FilmPass sizes its render target from the drawing buffer during render.
     const aspect = w / Math.max(1, h);
     this.camera.aspect = aspect;
     this.camera.fov = aspect < 0.85 ? 82 : 72;
