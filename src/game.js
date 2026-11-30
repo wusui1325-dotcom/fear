@@ -296,7 +296,8 @@ export class HorrorGame {
     this.flaresLeft = 2;
     this.activeFlares = [];
     this.adrenalineTimer = 0;
-    this.blackoutTimer = 0;
+        this.blackoutTimer = 0;
+    this.creakTimer = 9 + Math.random() * 5;
     this.visitedRooms = new Set(['lobby', 'corridor']);
     this.lowBatWarned = false;
     this.introWarned = peaceful || noHints;
@@ -939,6 +940,33 @@ export class HorrorGame {
     }
   }
 
+  playWardAmbience() {
+    if (this.hiddenLocker || this.audio.muted) return;
+
+    const { x, z } = this.playerPos;
+    const yaw = this.controls.yaw;
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const nearby = [];
+
+    for (const { light, flicker } of this.level.flickerLights) {
+      const dx = light.position.x - x;
+      const dz = light.position.z - z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 2.5 || distance > 19) continue;
+      nearby.push({ dx, dz, distance, flicker });
+    }
+
+    if (!nearby.length) return;
+    const { dx, dz, distance, flicker } = nearby[Math.floor(Math.random() * nearby.length)];
+    this.audio.playWardCue({
+      pan: 0.9 * (dx * rightX + dz * rightZ) / distance,
+      distance,
+      occluded: !hasLineOfSight(x, z, x + dx, z + dz),
+      kind: flicker ? 'metal' : 'vent'
+    });
+  }
+
   _loop(now) {
     requestAnimationFrame(this._loop);
     const dt = Math.min(0.05, (now - this._lastFrame) / 1000);
@@ -1087,9 +1115,9 @@ export class HorrorGame {
 
     const shakeAmp = terror > 0.35 ? (terror - 0.35) * 0.034 : 0;
     this.camera.rotation.order = 'YXZ';
-    this.camera.rotation.y = this.controls.yaw + (Math.random() - 0.5) * shakeAmp;
-    this.camera.rotation.x = this.controls.pitch + (Math.random() - 0.5) * shakeAmp;
-    this.camera.rotation.z = this.strafeRoll + (Math.random() - 0.5) * shakeAmp * 0.6;
+    this.camera.rotation.y = this.controls.yaw + Math.sin(tSec * 4.7) * shakeAmp * 0.35;
+    this.camera.rotation.x = this.controls.pitch + Math.sin(tSec * 6.1 + 0.8) * shakeAmp * 0.5;
+    this.camera.rotation.z = this.strafeRoll + Math.sin(tSec * 3.2) * shakeAmp * 0.25;
 
     const lightActive = this.flashlightOn && !this.hiddenLocker;
     this.flashlight.position.copy(this.camera.position);
@@ -1102,7 +1130,8 @@ export class HorrorGame {
 
     let flMult = lightActive ? 1.0 : 0;
     if (flMult > 0 && !peaceful && (this.battery < 20 || this.blackoutTimer > 0)) {
-      if (Math.sin(now * 0.055) > 0.55) flMult = 0.2;
+      const sag = Math.pow(Math.max(0, Math.sin(tSec * 2.7) * Math.sin(tSec * 1.1 + 0.4)), 2);
+      flMult = 1 - (this.blackoutTimer > 0 ? 0.8 : 0.55) * sag;
     }
     this.flashlight.intensity = (peaceful ? 14 : 34) * flMult;
     this.flashFill.intensity = (peaceful ? 1.2 : 3.0) * flMult;
@@ -1146,26 +1175,22 @@ export class HorrorGame {
       this.creakTimer -= dt;
       if (this.creakTimer <= 0) {
         this.creakTimer = 12 + Math.random() * 14;
-        if (Math.random() < 0.35) this.audio.playDoorSlam();
-        else this.audio.playDistantCreak();
+        this.playWardAmbience();
       }
     }
 
+    const alarm = this.exitUnlocked && !peaceful;
+    const dark = this.blackoutTimer > 0 && !peaceful;
+    const pulse = alarm ? 0.78 + 0.22 * Math.sin(tSec * 2.1) : 1;
     for (const fl of this.level.flickerLights) {
-      if (this.blackoutTimer > 0) {
-        fl.light.intensity = 0.05;
-        fl.tube.material.color.setHex(0x111317);
-      } else if (this.exitUnlocked && !peaceful) {
-        const strobe = 0.4 + 0.6 * Math.abs(Math.sin(tSec * 5.2 + fl.phase));
-        fl.light.color.setHex(0xef4444);
-        fl.light.intensity = 3.2 * strobe;
-        fl.tube.material.color.setHex(0xef4444);
-      } else if (fl.flicker) {
-        const n = Math.sin(tSec * 14 + fl.phase) * Math.sin(tSec * 3.7 + fl.phase);
-        const on = n > -0.45 ? 1 : 0.15;
-        fl.light.intensity = fl.baseIntensity * on;
-        fl.tube.material.color.setHex(on > 0.5 ? fl.origColor : 0x242c30);
-      }
+      const color = alarm ? 0xef4444 : fl.origColor;
+      const sag = fl.flicker && !peaceful
+        ? 1 - 0.52 * Math.pow(Math.max(0, Math.sin(tSec * 1.3 + fl.phase) * Math.sin(tSec * 0.47 + fl.phase)), 3)
+        : 1;
+      fl.light.color.setHex(color);
+      fl.light.intensity = dark ? 0.05 : (alarm ? 3.2 : fl.baseIntensity) * pulse * sag;
+      fl.tube.material.color.setHex(dark ? 0x111317 : color);
+      if (!dark) fl.tube.material.color.multiplyScalar(sag * pulse);
     }
 
     for (const item of this.level.interactables) {
