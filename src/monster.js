@@ -490,7 +490,7 @@ export class TheHollow {
     for (const door of this.doors || []) {
       if (door.openness < 0.85 &&
           Math.hypot(this.position.x - door.position.x, this.position.z - door.position.z) < 2.4) {
-        door.open = true;
+        door.target = 1;
         return;
       }
     }

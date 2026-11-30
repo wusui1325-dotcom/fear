@@ -80,7 +80,7 @@ export function applyPhysicalMaterials(level, quality, peaceful) {
 
 export function buildWardDoors(level) {
   // Physical barriers placed only at known one-cell passages, never on objectives.
-  const locations = [[3, 6], [20, 6], [3, 19], [20, 19]];
+  const locations = [[3, 6], [6, 6], [19, 6], [22, 6], [3, 19], [6, 19], [19, 19], [22, 19]];
   const doors = [];
   const material = new THREE.MeshStandardMaterial({ color: 0x44534e, roughness: 0.83, metalness: 0.13 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x85837a, roughness: 0.43, metalness: 0.8 });
