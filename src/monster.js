@@ -1,3 +1,4 @@
+import { hearingRadius, sightStrength } from './ward-rules.js';
 import * as THREE from 'three';
 import {
   MONSTER_SPAWN,
@@ -87,6 +88,7 @@ export class TheHollow {
     this.loseSightTimer = 0;
     this.stunTimer = 0;
     this.investigateTarget = null;
+    this.notice = 0;
     this.stepTimer = 0;
     this.growlTimer = 4.5;
     this.animTime = 0;
@@ -303,26 +305,8 @@ export class TheHollow {
     this.sawPlayerHide = false;
   }
 
-  _pickNewPatrolTarget(playerPos) {
+  _pickNewPatrolTarget() {
     const cur = worldToGrid(this.position.x, this.position.z);
-    const pg = worldToGrid(playerPos.x, playerPos.z);
-
-    if (Math.random() < 0.55) {
-      const candidates = PATROL_WAYPOINTS
-        .map((w) => ({
-          w,
-          dPlayer: Math.hypot(w.gx - pg.gx, w.gz - pg.gz),
-          dSelf: Math.hypot(w.gx - cur.gx, w.gz - cur.gz)
-        }))
-        .filter((item) => item.dSelf > 3 && item.dPlayer >= 4 && item.dPlayer <= 12);
-
-      if (candidates.length > 0) {
-        const pick = candidates[Math.floor(Math.random() * candidates.length)].w;
-        this.path = findGridPath(cur.gx, cur.gz, pick.gx, pick.gz);
-        return;
-      }
-    }
-
     let best = PATROL_WAYPOINTS[Math.floor(Math.random() * PATROL_WAYPOINTS.length)];
     for (let tries = 0; tries < 5; tries++) {
       const cand = PATROL_WAYPOINTS[Math.floor(Math.random() * PATROL_WAYPOINTS.length)];
@@ -350,6 +334,7 @@ export class TheHollow {
     }
 
     if (this.stunTimer > 0) {
+      this.playerInSight = false;
       this.stunTimer -= dt;
       this.headGroup.rotation.z = Math.sin(this.animTime * 24) * 0.45;
       this.jawGroup.rotation.x = 0.55;
@@ -362,11 +347,17 @@ export class TheHollow {
     const lightMult = playerState.flashlightOn ? 1.2 : 0.62;
     const crouchMult = playerState.crouching ? 0.72 : 1.0;
     const effSight = (this.cfg.sightRange + this.escalation * 0.9) * lightMult * crouchMult;
-    const effHear = (this.cfg.hearRange + this.escalation * 0.7) * (playerState.sprinting ? 1.25 : 0.45);
+    const facing = (Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / Math.max(0.001, distToPlayer);
+    const clear = hasLineOfSight(this.position.x, this.position.z, pPos.x, pPos.z);
+    const strength = !playerState.hidden && clear
+      ? sightStrength(facing, distToPlayer, effSight, this.state === 'CHASE')
+      : 0;
+    this.notice = Math.max(0, Math.min(1, this.notice + dt * (strength ? strength * 2.6 : -2.2)));
+    const canSee = strength > 0 && (distToPlayer < 1.8 || this.notice >= 1 || this.state === 'CHASE');
+    const effHear = hearingRadius(this.cfg.hearRange + this.escalation * 0.7, { ...playerState, clear });
+    const canHear = !playerState.hidden && playerState.moving && distToPlayer < effHear;
 
-    const canSee = !playerState.hidden && distToPlayer < effSight && hasLineOfSight(this.position.x, this.position.z, pPos.x, pPos.z);
-    const canHear = !playerState.hidden && !playerState.crouching && playerState.moving && distToPlayer < effHear;
-
+    this.playerInSight = canSee;
     const prevState = this.state;
 
     if (canSee) {
@@ -382,9 +373,10 @@ export class TheHollow {
         this.loseSightTimer -= dt;
       }
       if (this.loseSightTimer <= 0) {
-        this.state = 'PATROL';
+        this.state = this.investigateTarget ? 'INVESTIGATE' : 'PATROL';
         this.sawPlayerHide = false;
         this.path = [];
+        this.repathTimer = 0;
       }
     } else if (canHear) {
       this.state = 'INVESTIGATE';
@@ -427,7 +419,7 @@ export class TheHollow {
       }
     } else {
       if (this.path.length === 0) {
-        this._pickNewPatrolTarget(pPos);
+        this._pickNewPatrolTarget();
       }
       this._followPath(speed, dt);
     }
@@ -474,7 +466,7 @@ export class TheHollow {
     this.mesh.rotation.y = this.yaw;
 
     const catchDist = playerState.hidden ? (this.sawPlayerHide ? 1.55 : 0) : 1.22;
-    const caught = catchDist > 0 && distToPlayer < catchDist;
+    const caught = catchDist > 0 && distToPlayer < catchDist && clear;
 
     return { distToPlayer, state: this.state, caught };
   }

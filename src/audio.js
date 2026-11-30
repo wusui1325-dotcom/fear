@@ -126,7 +126,7 @@ export class HorrorAudio {
     this.ambientNodes = [];
   }
 
-  playFootstep(sprinting = false) {
+  playFootstep(sprinting = false, hardSurface = false, crouching = false) {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
@@ -134,11 +134,11 @@ export class HorrorAudio {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.value = (sprinting ? 300 : 210) + Math.random() * 65;
+    filter.frequency.value = (hardSurface ? 580 : sprinting ? 300 : 210) + Math.random() * 65;
     filter.Q.value = 2.2;
 
     const gain = this.ctx.createGain();
-    const vol = sprinting ? 0.2 : 0.1;
+    const vol = (crouching ? 0.034 : sprinting ? 0.2 : 0.1) * (hardSurface ? 1.15 : 1);
     gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
 

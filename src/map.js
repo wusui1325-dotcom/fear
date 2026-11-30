@@ -30,7 +30,7 @@ export const MAP_GRID = [
   '#......#..........#.....#', // 21
   '#......#..........#.....#', // 22
   '#.........#....#........#', // 23
-  '#########################'  // 24
+  '############.############'  // 24: exit vestibule
 ];
 
 export const GRID_H = MAP_GRID.length;
@@ -286,6 +286,49 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   ceiling.rotation.x = Math.PI / 2;
   ceiling.position.set(totalW / 2, WALL_HEIGHT, totalH / 2);
   levelGroup.add(ceiling);
+
+  // Faded hospital wayfinding stripes and tracks left by equipment.
+  // One shared geometry keeps these details inexpensive on mobile.
+  const markings = [];
+  const tones = {
+    surgery: 0x728a6c, morgue: 0x647f93, boiler: 0x9a754c,
+    isolation: 0x918963, pharmacy: 0x5b827b, office: 0x86735d,
+    corridor: 0x656b64, lobby: 0x818477, reception: 0x797668
+  };
+  for (let gz = 1; gz < GRID_H - 1; gz++) {
+    for (let gx = 1; gx < GRID_W - 1; gx++) {
+      if (isWall(gx, gz)) continue;
+      const { x, z } = gridToWorld(gx, gz);
+      const tone = tones[getRoomKey(gx, gz)] ?? tones.corridor;
+      const wear = ((gx * 37 + gz * 73) % 89) / 89;
+      if (!isWall(gx, gz - 1) && wear > 0.13) {
+        markings.push([x - 1.03, z - CELL_SIZE / 2, 0.075, 1.7 + wear * 1.7, tone, wear]);
+      }
+      if (!isWall(gx - 1, gz) && wear > 0.25) {
+        markings.push([x - CELL_SIZE / 2, z + 1.03, 1.7 + wear * 1.7, 0.075, tone, wear]);
+      }
+      if (wear > 0.83) {
+        markings.push([x + 0.23, z, 0.024, 1.4, 0x303130, wear]);
+        markings.push([x - 0.23, z + 0.12, 0.032, 1.3, 0x303130, wear]);
+      }
+    }
+  }
+  const marks = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshStandardMaterial({ roughness: 0.93, polygonOffset: true, polygonOffsetFactor: -1 }),
+    markings.length
+  );
+  const markPose = new THREE.Object3D();
+  const markTint = new THREE.Color();
+  markPose.rotation.x = -Math.PI / 2;
+  markings.forEach(([x, z, width, length, tint, wear], index) => {
+    markPose.position.set(x, 0.006, z);
+    markPose.scale.set(width, length, 1);
+    markPose.updateMatrix();
+    marks.setMatrixAt(index, markPose.matrix);
+    marks.setColorAt(index, markTint.setHex(tint).multiplyScalar(0.66 + wear * 0.28));
+  });
+  levelGroup.add(marks);
 
   // Zone-specific instanced walls (6 distinct architectural styles, only 6 draw calls!)
   const zoneBuckets = { corridor: [], surgery: [], morgue: [], boiler: [], office: [], isolation: [] };
@@ -587,7 +630,7 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     const coreMat = new THREE.MeshStandardMaterial({
       color: spec.color,
       emissive: spec.color,
-      emissiveIntensity: 1.6,
+      emissiveIntensity: peaceful ? 1.6 : 0.28,
       roughness: 0.25,
       metalness: 0.5
     });
@@ -613,7 +656,7 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     group.position.set(wp.x, 1.15, wp.z);
     levelGroup.add(group);
 
-    const glow = new THREE.PointLight(spec.color, 3.6, 10, 1.5);
+    const glow = new THREE.PointLight(spec.color, peaceful ? 3.6 : 0.85, peaceful ? 10 : 4.5, 1.5);
     glow.position.set(wp.x, 1.3, wp.z);
     levelGroup.add(glow);
 
@@ -717,6 +760,7 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     dustPoints,
     exit: {
       position: new THREE.Vector3(exitPos.x, 1.4, exitPos.z + CELL_SIZE * 0.35),
+      door: exitDoor,
       beaconMat,
       exitLight
     }

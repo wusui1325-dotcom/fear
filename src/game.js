@@ -16,6 +16,7 @@ import {
   resolveWallCollision,
   worldToGrid
 } from './map.js';
+import { GATE_OPEN_TIME, gatePhase, gateTravel, isNoisyRoom } from './ward-rules.js';
 import { TheHollow } from './monster.js';
 import { createProceduralTextures } from './textures.js';
 
@@ -52,6 +53,7 @@ export class HorrorGame {
     this.partsCollected = 0;
     this.totalParts = 4;
     this.exitUnlocked = false;
+    this.gateElapsed = null;
     this.hiddenLocker = null;
     this.hidesCount = 0;
     this.elapsedTime = 0;
@@ -290,6 +292,7 @@ export class HorrorGame {
     this.controls.setLightActive(true);
     this.partsCollected = 0;
     this.exitUnlocked = false;
+    this.gateElapsed = null;
     this.hiddenLocker = null;
     this.hidesCount = 0;
     this.elapsedTime = 0;
@@ -490,7 +493,7 @@ export class HorrorGame {
       return;
     }
 
-    const tgt = this.currentTarget;
+    const tgt = this._findInteractTarget();
     if (!tgt) return;
     const item = tgt.ref;
 
@@ -503,8 +506,7 @@ export class HorrorGame {
 
       if (this.monster) {
         this.monster.setEscalation(this.partsCollected);
-        this.monster.alertToPosition(this.playerPos);
-        this.audio.playDoorSlam();
+
       }
       this.audio.playPickup(true);
       this._updateObjectiveUI();
@@ -517,11 +519,9 @@ export class HorrorGame {
       }
 
       if (this.partsCollected >= this.totalParts) {
-        this.exitUnlocked = true;
-        this.level.exit.beaconMat.color.setHex(0x22c55e);
-        this.level.exit.exitLight.color.setHex(0x22c55e);
-        this.level.exit.exitLight.intensity = 6.0;
-        this.audio.playExitUnlocked();
+        this.level.exit.beaconMat.color.setHex(0xeaaa52);
+        this.level.exit.exitLight.color.setHex(0xeaaa52);
+        this.level.exit.exitLight.intensity = 4.2;
       }
 
       const partName = this.t().partNames[item.partKey] || item.partKey;
@@ -558,8 +558,7 @@ export class HorrorGame {
     } else if (tgt.type === 'locker') {
       let seenEntering = false;
       if (this.monster) {
-        const mDist = this.monster.position.distanceTo(this.playerPos);
-        seenEntering = mDist < 14.0 && hasLineOfSight(
+        seenEntering = Boolean(this.monster.playerInSight) && hasLineOfSight(
           this.monster.position.x, this.monster.position.z,
           this.playerPos.x, this.playerPos.z
         );
@@ -576,9 +575,13 @@ export class HorrorGame {
       this.audio.playLocker(true);
       if (seenEntering) this.showToast(this.t().toastLockerSaw, 3.4);
     } else if (tgt.type === 'exit') {
-      if (this.exitUnlocked) {
-        this._triggerVictory();
-      } else {
+      const phase = gatePhase(this.partsCollected, this.totalParts, this.gateElapsed);
+      if (phase === 'ready') {
+        this.gateElapsed = 0;
+        this.audio.playDoorSlam();
+        this.monster?.alertToPosition(this.level.exit.position);
+        this._updateObjectiveUI();
+      } else if (phase === 'locked') {
         this.audio.playClick();
         this.showToast(this.t().toastLocked(this.totalParts - this.partsCollected), 2.8);
       }
@@ -766,11 +769,22 @@ export class HorrorGame {
     document.getElementById('end-screen').classList.remove('hidden');
   }
 
+  _gateLabel() {
+    const zh = this.lang === 'zh';
+    const phase = gatePhase(this.partsCollected, this.totalParts, this.gateElapsed);
+    if (phase === 'ready') return zh ? '啟動出口閘門' : 'Activate the exit gate';
+    if (phase === 'opening') return zh ? '閘門開啟中……' : 'Gate opening…';
+    if (phase === 'open') return this.t().promptExitOpen;
+    return this.t().promptExitLocked(this.totalParts - this.partsCollected);
+  }
+
   _updateObjectiveUI() {
     const tr = this.t();
     this.hudObj.textContent = this.exitUnlocked
-      ? tr.objEscape
-      : tr.objCollect(this.partsCollected, this.totalParts);
+      ? (this.lang === 'zh' ? '閘門已開啟｜穿過出口' : 'GATE OPEN — Get out')
+      : this.partsCollected >= this.totalParts
+        ? this._gateLabel()
+        : tr.objCollect(this.partsCollected, this.totalParts);
     const dots = this.hudCells.querySelectorAll('.cell-dot');
     dots.forEach((d, idx) => d.classList.toggle('collected', idx < this.partsCollected));
   }
@@ -833,7 +847,7 @@ export class HorrorGame {
     const consider = (obj, pos, maxDist, label) => {
       const toObj = new THREE.Vector3().subVectors(pos, this.camera.position);
       const dist = toObj.length();
-      if (dist > maxDist) return;
+      if (dist > maxDist || !hasLineOfSight(this.playerPos.x, this.playerPos.z, pos.x, pos.z)) return;
       toObj.normalize();
       const dot = forward.dot(toObj);
       if (dot < 0.72) return;
@@ -860,11 +874,11 @@ export class HorrorGame {
       consider(lk, lk.position, 2.75, tr.promptLockerIn);
     }
 
-    consider(
+    if (!this.exitUnlocked) consider(
       { type: 'exit' },
       this.level.exit.position,
       3.3,
-      this.exitUnlocked ? tr.promptExitOpen : tr.promptExitLocked(this.totalParts - this.partsCollected)
+      this._gateLabel()
     );
 
     return best;
@@ -1014,6 +1028,10 @@ export class HorrorGame {
 
     const peaceful = this.isPeaceful();
     const move = this.controls.getMoveVector();
+    const startX = this.playerPos.x;
+    const startZ = this.playerPos.z;
+    const feet = worldToGrid(startX, startZ);
+    const noisyFloor = isNoisyRoom(getRoomKey(feet.gx, feet.gz));
     let sprinting = this.controls.isSprinting() && move.moving && (this.stamina > 4 || this.adrenalineTimer > 0) && !this.hiddenLocker;
     if (sprinting && this.adrenalineTimer <= 0) {
       this.stamina = Math.max(0, this.stamina - (peaceful ? 5 : 22) * dt);
@@ -1036,18 +1054,31 @@ export class HorrorGame {
         this.playerPos.x += vx;
         this.playerPos.z += vz;
         resolveWallCollision(this.playerPos, 0.44);
+        const gate = this.level.exit.door.position;
+        if (Math.abs(this.playerPos.x - gate.x) < CELL_SIZE * 0.5) {
+          if (!this.exitUnlocked) {
+            this.playerPos.z = Math.min(this.playerPos.z, gate.z - 0.55);
+          } else if (this.playerPos.z > gate.z + 0.9) {
+            this._triggerVictory();
+            return;
+          }
+        }
 
-        this.bobTime += dt * (sprinting ? 13.5 : this.controls.crouching ? 5.5 : 8.5);
-        this.stepTimer -= dt * (sprinting ? 1.55 : 1.0);
-        if (!this.controls.crouching && this.stepTimer <= 0) {
-          this.stepTimer = 0.48;
-          this.audio.playFootstep(sprinting);
+        const travel = Math.hypot(this.playerPos.x - startX, this.playerPos.z - startZ);
+        if (travel > 0.01) {
+          this.bobTime += dt * (sprinting ? 13.5 : this.controls.crouching ? 5.5 : 8.5);
+          this.stepTimer -= travel;
+          if (this.stepTimer <= 0) {
+            const crouch = this.controls.crouching;
+            this.stepTimer = crouch ? 0.85 : sprinting ? 1.85 : 1.25;
+            this.audio.playFootstep(sprinting, noisyFloor, crouch);
+          }
         }
       }
 
       const targetEye = this.controls.crouching ? 1.02 : 1.65;
       this.eyeHeight += (targetEye - this.eyeHeight) * Math.min(1, dt * 10);
-      const bobOffset = move.moving ? Math.sin(this.bobTime) * (sprinting ? 0.078 : 0.04) : 0;
+      const bobOffset = Math.hypot(this.playerPos.x - startX, this.playerPos.z - startZ) > 0.01 ? Math.sin(this.bobTime) * (sprinting ? 0.078 : 0.04) : 0;
       this.camera.position.set(this.playerPos.x, this.eyeHeight + bobOffset, this.playerPos.z);
     } else {
       const baseYaw = this.hiddenLocker.peekYaw;
@@ -1082,7 +1113,8 @@ export class HorrorGame {
         flashlightOn: this.flashlightOn,
         crouching: this.controls.crouching,
         sprinting,
-        moving: move.moving,
+        moving: Math.hypot(this.playerPos.x - startX, this.playerPos.z - startZ) > 0.25 * dt,
+        noisyFloor,
         hidden: Boolean(this.hiddenLocker)
       }, this.audio, this.activeFlares);
 
@@ -1097,8 +1129,8 @@ export class HorrorGame {
     this._updateEmfUI(mDist, mState);
 
     const terror = this.monster ? Math.max(0, Math.min(1, 1 - (mDist - 2.2) / 16)) : 0;
-    this.dangerOverlay.style.opacity = String((terror * 0.85).toFixed(3));
-    this.scanlineOverlay.classList.toggle('glitch', terror > 0.5 || mState === 'CHASE' || this.blackoutTimer > 0);
+    this.dangerOverlay.style.opacity = String((!noHints && mState === 'CHASE' ? terror * 0.45 : 0).toFixed(3));
+    this.scanlineOverlay.classList.toggle('glitch', !noHints && (mState === 'CHASE' || this.blackoutTimer > 0));
 
     if (!noHints && this.monster && mDist < 22) {
       const dx = this.monster.position.x - this.playerPos.x;
@@ -1179,7 +1211,21 @@ export class HorrorGame {
       }
     }
 
-    const alarm = this.exitUnlocked && !peaceful;
+    if (this.gateElapsed !== null && !this.exitUnlocked) {
+      this.gateElapsed = Math.min(GATE_OPEN_TIME, this.gateElapsed + dt);
+      const gate = this.level.exit;
+      gate.door.position.y = 1.4 + 2.85 * gateTravel(this.gateElapsed);
+      if (this.gateElapsed >= GATE_OPEN_TIME) {
+        this.exitUnlocked = true;
+        gate.beaconMat.color.setHex(0x22c55e);
+        gate.exitLight.color.setHex(0x22c55e);
+        gate.exitLight.intensity = 5;
+        this.audio.playExitUnlocked();
+        this._updateObjectiveUI();
+      }
+    }
+
+    const alarm = this.gateElapsed !== null && !peaceful;
     const dark = this.blackoutTimer > 0 && !peaceful;
     const pulse = alarm ? 0.78 + 0.22 * Math.sin(tSec * 2.1) : 1;
     for (const fl of this.level.flickerLights) {
