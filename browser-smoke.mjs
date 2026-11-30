@@ -14,6 +14,7 @@ await page.evaluate(async () => {
   const { HorrorGame } = await import('/src/game.js');
   // The default game is already rendering; use its test hook instead of creating another loop.
 });
+await page.waitForFunction(() => Boolean(window.__wardTest), null, { timeout: 20000 });
 await page.evaluate(() => window.__wardTest.startGame('peaceful'));
 await page.waitForTimeout(4000);
 await fs.mkdir('artifacts', { recursive: true });
