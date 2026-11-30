@@ -486,6 +486,14 @@ export class TheHollow {
   }
 
   _moveToward(tx, tz, speed, dt) {
+    // A closed barrier delays pursuit; the creature must force it open.
+    for (const door of this.doors || []) {
+      if (door.openness < 0.85 &&
+          Math.hypot(this.position.x - door.position.x, this.position.z - door.position.z) < 2.4) {
+        door.open = true;
+        return;
+      }
+    }
     const dx = tx - this.position.x;
     const dz = tz - this.position.z;
     const d = Math.hypot(dx, dz);
