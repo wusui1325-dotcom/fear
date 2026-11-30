@@ -4,11 +4,11 @@ Branch: `overhaul/physical-horror`
 
 ## Implemented
 
-- Locally hosted CC0 photographic floor and plaster albedo, OpenGL normal and roughness maps from Poly Haven. Exact URLs and SHA-256 hashes: `public/materials/SOURCES.json`.
+- Locally hosted CC0 photographic floor and plaster albedo, OpenGL normal and roughness maps from Poly Haven. Exact URLs and SHA-256 hashes: `public/materials/sources.json`.
 - Handheld spotlight shadows, shadow-receiving architecture, muted non-emissive supplies and medical fixtures.
 - Lightweight filmic render pass with restrained peripheral falloff; no chromatic aberration or heavy blur. Low-quality mode bypasses the pass.
-- Four motorized corridor barriers, animated vertically with collision and line-of-sight occlusion. Both player and monster are blocked while closed; the monster can force a nearby barrier open. Operating one produces an investigable sound.
-- Photographic materials use existing procedural textures as fallback if their images fail to load.
+- Eight motorized corridor barriers, animated vertically with collision and line-of-sight occlusion. Both player and monster are blocked while closed; the monster can force a nearby barrier open. Operating one produces an investigable sound.
+- Photographic maps are served locally; failed image requests are checked by browser tests.
 - Reduced neon/glitch presentation and more subdued threat feedback.
 - Existing directional perception, last-known-position investigation, surface-dependent footfalls and timed escape gate retained.
 
