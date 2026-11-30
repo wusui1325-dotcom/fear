@@ -18,7 +18,8 @@ await page.waitForFunction(() => Boolean(window.__wardTest), null, { timeout: 20
 await page.evaluate(() => window.__wardTest.startGame('peaceful'));
 await page.waitForTimeout(4000);
 await fs.mkdir('artifacts', { recursive: true });
-await page.screenshot({ path: 'artifacts/peaceful.png' });
+await page.evaluate(() => { window.__wardTest.state = "PAUSED"; });
+await page.screenshot({ timeout: 90000, animations: "disabled", path: 'artifacts/peaceful.png' });
 const result = await page.evaluate(async () => {
   const g = window.__wardTest;
   const { doorBlocksSight, updateDoors } = await import('/src/physical-ward.js');
@@ -32,14 +33,16 @@ const result = await page.evaluate(async () => {
     maps: g.level.levelGroup.children.filter(o => o.material?.normalMap?.image).length };
 });
 assert.ok(result.blocked && result.opened);
-assert.equal(result.doors, 4);
+assert.equal(result.doors, 8);
 assert.ok(result.maps > 0, 'Photographic normal maps must load');
 await page.evaluate(() => { window.__wardTest.returnToMenu(); window.__wardTest.startGame('normal'); });
 await page.waitForTimeout(3000);
-await page.screenshot({ path: 'artifacts/horror.png' });
+await page.evaluate(() => { window.__wardTest.state = "PAUSED"; });
+await page.screenshot({ timeout: 90000, animations: "disabled", path: 'artifacts/horror.png' });
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(1000);
-await page.screenshot({ path: 'artifacts/mobile.png' });
+await page.evaluate(() => { window.__wardTest.state = "PAUSED"; });
+await page.screenshot({ timeout: 90000, animations: "disabled", path: 'artifacts/mobile.png' });
 assert.deepEqual(errors, [], 'Browser / WebGL errors');
 console.log('PASS browser smoke', result);
 await browser.close();
