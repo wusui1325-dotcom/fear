@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
-page.on('pageerror', e => errors.push(e.message));
+page.on('pageerror', e => { errors.push(e.message); console.error('PAGE ERROR:', e.stack); });
 page.on('console', m => {
   if (m.type() === 'error') errors.push(m.text());
 });
