@@ -1,3 +1,4 @@
+import { doorBlocksSight } from './physical-ward.js';
 import { hearingRadius, sightStrength } from './ward-rules.js';
 import * as THREE from 'three';
 import {
@@ -348,7 +349,7 @@ export class TheHollow {
     const crouchMult = playerState.crouching ? 0.72 : 1.0;
     const effSight = (this.cfg.sightRange + this.escalation * 0.9) * lightMult * crouchMult;
     const facing = (Math.sin(this.yaw) * dx + Math.cos(this.yaw) * dz) / Math.max(0.001, distToPlayer);
-    const clear = hasLineOfSight(this.position.x, this.position.z, pPos.x, pPos.z);
+    const clear = hasLineOfSight(this.position.x, this.position.z, pPos.x, pPos.z) && !doorBlocksSight(this.doors || [], this.position.x, this.position.z, pPos.x, pPos.z);
     const strength = !playerState.hidden && clear
       ? sightStrength(facing, distToPlayer, effSight, this.state === 'CHASE')
       : 0;
@@ -485,6 +486,14 @@ export class TheHollow {
   }
 
   _moveToward(tx, tz, speed, dt) {
+    // A closed barrier delays pursuit; the creature must force it open.
+    for (const door of this.doors || []) {
+      if (door.openness < 0.85 &&
+          Math.hypot(this.position.x - door.position.x, this.position.z - door.position.z) < 2.4) {
+        door.target = 1;
+        return;
+      }
+    }
     const dx = tx - this.position.x;
     const dz = tz - this.position.z;
     const d = Math.hypot(dx, dz);

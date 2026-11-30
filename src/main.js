@@ -3,6 +3,7 @@ import { HorrorGame } from './game.js';
 import { TRANSLATIONS } from './i18n.js';
 
 const game = new HorrorGame();
+if (import.meta.env.DEV) window.__wardTest = game;
 
 let selectedDiff = 'normal';
 

@@ -1,0 +1,56 @@
+[
+  {
+    "asset": "blue_floor_tiles_01",
+    "channel": "Diffuse",
+    "path": "blue_floor_tiles_01_Diffuse.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "sha256": "aed68dd650f97d0f98220e40524dceac34cc259f712f224f099365f643610b58",
+    "bytes": 583318
+  },
+  {
+    "asset": "blue_floor_tiles_01",
+    "channel": "nor_gl",
+    "path": "blue_floor_tiles_01_nor_gl.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_nor_gl_1k.jpg",
+    "license": "CC0-1.0",
+    "sha256": "f8c7e639189bb69e0c0a99eeac462753d80a8b76243bf3a78982ccf204bf62c9",
+    "bytes": 707926
+  },
+  {
+    "asset": "blue_floor_tiles_01",
+    "channel": "Rough",
+    "path": "blue_floor_tiles_01_Rough.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_rough_1k.jpg",
+    "license": "CC0-1.0",
+    "sha256": "0064bd6b7d014b64a9f9e1d3c214154ad60c8236c684f29766571ffd4b9e88a0",
+    "bytes": 220483
+  },
+  {
+    "asset": "blue_plaster_wall",
+    "channel": "Diffuse",
+    "path": "blue_plaster_wall_Diffuse.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_plaster_wall/blue_plaster_wall_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "sha256": "e578c59abefcc0c2a1f95af5b16b3c3ba561efa5f0bc10d825e3a787fde84924",
+    "bytes": 593044
+  },
+  {
+    "asset": "blue_plaster_wall",
+    "channel": "nor_gl",
+    "path": "blue_plaster_wall_nor_gl.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_plaster_wall/blue_plaster_wall_nor_gl_1k.jpg",
+    "license": "CC0-1.0",
+    "sha256": "e1fa77cbf5beaa8d3eb1803790b17c35cf1254ab002bb6d325e9666b900535af",
+    "bytes": 698350
+  },
+  {
+    "asset": "blue_plaster_wall",
+    "channel": "Rough",
+    "path": "blue_plaster_wall_Rough.jpg",
+    "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_plaster_wall/blue_plaster_wall_rough_1k.jpg",
+    "license": "CC0-1.0",
+    "sha256": "dc41aa47a04e16f0359483ffe775389141f2b329b734babf1dee38b19e780936",
+    "bytes": 317512
+  }
+]

@@ -1,3 +1,5 @@
+import { applyPhysicalMaterials, buildWardDoors, updateDoors, doorBlocksSight } from './physical-ward.js';
+import { FilmPass } from './film-pass.js';
 import * as THREE from 'three';
 import { HorrorAudio } from './audio.js';
 import { UnifiedControls } from './controls.js';
@@ -164,6 +166,9 @@ export class HorrorGame {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.24;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.film = new FilmPass(this.renderer);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x050608);
@@ -224,6 +229,7 @@ export class HorrorGame {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.renderer.setSize(w, h, false);
+    // FilmPass sizes its render target from the drawing buffer during render.
     const aspect = w / Math.max(1, h);
     this.camera.aspect = aspect;
     this.camera.fov = aspect < 0.85 ? 82 : 72;
@@ -247,11 +253,13 @@ export class HorrorGame {
       this.scene.background = new THREE.Color(0x050608);
       this.scene.fog = new THREE.FogExp2(0x050608, 0.046);
       this.renderer.toneMappingExposure = 1.24;
-      this.ambientLight = new THREE.AmbientLight(0x283342, 0.68);
+      this.ambientLight = new THREE.AmbientLight(0x47505a, 0.22);
       this.scene.add(this.ambientLight);
     }
 
     this.level = buildWardLevel(this.scene, this.textures, this.quality, peaceful);
+    applyPhysicalMaterials(this.level, this.quality, peaceful);
+    this.wardDoors = buildWardDoors(this.level);
 
     this.flashlight = new THREE.SpotLight(0xfff6e5, 34, 48, Math.PI / 3.2, 0.58, 1.05);
     this.flashFill = new THREE.PointLight(0xffefd6, 3.0, 13, 1.3);
@@ -259,6 +267,10 @@ export class HorrorGame {
     this.jsFaceLight = new THREE.PointLight(0xffd6d6, 0, 5.5, 1.2);
     this.scene.add(this.flashlight, this.flashFill, this.flashTarget, this.jsFaceLight);
     this.flashlight.target = this.flashTarget;
+    this.flashlight.castShadow = this.quality !== 'low';
+    this.flashlight.shadow.mapSize.set(1024, 1024);
+    this.flashlight.shadow.bias = -0.0004;
+    this.flashlight.shadow.normalBias = 0.025;
 
     this.handFlashlight = this._buildHandFlashlight();
     this.camera.add(this.handFlashlight);
@@ -271,6 +283,7 @@ export class HorrorGame {
     this.controls.yaw = 0;
     this.controls.pitch = 0;
     this.monster = peaceful ? null : new TheHollow(this.scene, this.difficulty);
+    if (this.monster) this.monster.doors = this.wardDoors;
   }
 
   startGame(difficulty) {
@@ -497,6 +510,13 @@ export class HorrorGame {
     if (!tgt) return;
     const item = tgt.ref;
 
+    if (tgt.type === 'door') {
+      item.target = item.target ? 0 : 1;
+      this.audio.playLocker(Boolean(item.target));
+      if (this.monster && this.monster.position.distanceTo(item.position) < 11) this.monster.alertToPosition(item.position);
+      return;
+    }
+
     if (tgt.type === 'part') {
       if (item.collected) return;
       item.collected = true;
@@ -714,7 +734,7 @@ export class HorrorGame {
       return;
     }
 
-    this.renderer.render(this.scene, this.camera);
+    this.film.render(this.scene, this.camera, this.isPeaceful());
   }
 
   _triggerVictory() {
@@ -870,6 +890,9 @@ export class HorrorGame {
       consider(item, item.position, 2.85, lbl);
     }
 
+    for (const door of this.wardDoors || []) {
+      consider(door, door.position, 2.8, this.lang === 'zh' ? (door.target ? '關閉病房門' : '推開病房門') : (door.target ? 'Close ward door' : 'Open ward door'));
+    }
     for (const lk of this.level.lockers) {
       consider(lk, lk.position, 2.75, tr.promptLockerIn);
     }
@@ -993,7 +1016,7 @@ export class HorrorGame {
     }
 
     if (this.state !== 'PLAYING') {
-      if (this.scene && this.camera && this.level) this.renderer.render(this.scene, this.camera);
+      if (this.scene && this.camera && this.level) this.film.render(this.scene, this.camera, this.isPeaceful());
       return;
     }
 
@@ -1027,6 +1050,7 @@ export class HorrorGame {
     }
 
     const peaceful = this.isPeaceful();
+    if (!this.controls.getMoveVector().moving) updateDoors(this.wardDoors || [], dt, this.playerPos, this.monster);
     const move = this.controls.getMoveVector();
     const startX = this.playerPos.x;
     const startZ = this.playerPos.z;
@@ -1054,6 +1078,7 @@ export class HorrorGame {
         this.playerPos.x += vx;
         this.playerPos.z += vz;
         resolveWallCollision(this.playerPos, 0.44);
+        updateDoors(this.wardDoors || [], dt, this.playerPos, this.monster);
         const gate = this.level.exit.door.position;
         if (Math.abs(this.playerPos.x - gate.x) < CELL_SIZE * 0.5) {
           if (!this.exitUnlocked) {
@@ -1299,6 +1324,6 @@ export class HorrorGame {
     }
 
     this._drawRadar(mDist, tSec);
-    this.renderer.render(this.scene, this.camera);
+    this.film.render(this.scene, this.camera, this.isPeaceful());
   }
 }
