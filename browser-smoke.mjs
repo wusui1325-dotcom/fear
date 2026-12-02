@@ -43,6 +43,26 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(1000);
 await page.evaluate(() => { window.__wardTest.state = "PAUSED"; });
 await page.screenshot({ timeout: 90000, animations: "disabled", path: 'artifacts/mobile.png' });
+// Drive the capture clock deterministically so software WebGL cannot skip the close-up.
+const capture = await page.evaluate(() => {
+  const g = window.__wardTest;
+  g.playJumpscareDemo();
+  g._updateJumpscare(0.4);
+  const hiddenDuringHold = !g.monster.mesh.visible;
+  g._updateJumpscare(1.06);
+  const revealed = g.monster.mesh.visible && g.jsScreamed;
+  const jaw = g.monster.jawGroup.rotation.x;
+  g.state = 'PAUSED';
+  return { hiddenDuringHold, revealed, jaw };
+});
+assert.ok(capture.hiddenDuringHold && capture.revealed && capture.jaw > 0.5);
+await page.screenshot({ timeout: 90000, animations: 'disabled', path: 'artifacts/patient-capture.png' });
+await page.evaluate(() => {
+  const g = window.__wardTest;
+  g.state = 'JUMPSCARE';
+  g._updateJumpscare(1.1);
+  if (g.state !== 'MENU') throw new Error('Demo did not release control');
+});
 assert.deepEqual(errors, [], 'Browser / WebGL errors');
 console.log('PASS browser smoke', result);
 await browser.close();

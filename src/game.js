@@ -66,7 +66,7 @@ export class HorrorGame {
     this.jsTime = 0;
     this.jsBaseYaw = 0;
     this.jsBasePitch = 0;
-    this.jsTargetLeftYaw = 0;
+    this.jsTurn = 0;
     this.jsScreamed = false;
     this.jsDemoMode = false;
 
@@ -341,7 +341,7 @@ export class HorrorGame {
     }
   }
 
-  // Title Screen Demo: shows normal active HUD + buttons during freeze, then sudden whip-left lunge!
+  // Title Screen Demo: shows normal active HUD + buttons during freeze, then the capture reveal.
   playJumpscareDemo() {
     this.audio.init();
     this.audio.stopAmbient();
@@ -608,7 +608,7 @@ export class HorrorGame {
     }
   }
 
-  // ===== ZERO-TELL DEAD FREEZE (KEEPING CURRENT HUD, BUTTONS & FX) -> SUDDEN WHIP-LEFT -> 3D BLOODY LUNGE =====
+  // Hold the current frame before turning toward the actual attacker.
   _triggerJumpscare(isDemo = false) {
     this.state = 'JUMPSCARE';
     this.jsDemoMode = isDemo;
@@ -616,7 +616,11 @@ export class HorrorGame {
     this.jsScreamed = false;
     this.jsBaseYaw = this.controls.yaw;
     this.jsBasePitch = this.controls.pitch;
-    this.jsTargetLeftYaw = this.jsBaseYaw + 1.02;
+    const dx = this.monster.mesh.position.x - this.camera.position.x;
+    const dz = this.monster.mesh.position.z - this.camera.position.z;
+    const bearing = Math.hypot(dx, dz) > 0.001 ? Math.atan2(-dx, -dz) : this.jsBaseYaw;
+    this.jsTurn = Math.atan2(Math.sin(bearing - this.jsBaseYaw), Math.cos(bearing - this.jsBaseYaw));
+    this.jsReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (this.hiddenLocker) {
       this.hiddenLocker.mesh.visible = true;
@@ -632,38 +636,15 @@ export class HorrorGame {
     this.audio.stopAmbient();
     if (this.jsFaceLight) this.jsFaceLight.intensity = 0;
 
-    // Keep monster hidden during Beat 1 so nothing abnormal appears before the sudden whip-left
-    const leftDir = new THREE.Vector3(-Math.sin(this.jsTargetLeftYaw), 0, -Math.cos(this.jsTargetLeftYaw));
     this.monster.mesh.visible = false;
-    this.monster.mesh.position.set(
-      this.camera.position.x + leftDir.x * 1.65,
-      this.camera.position.y - 2.24,
-      this.camera.position.z + leftDir.z * 1.65
-    );
-    this.monster.mesh.lookAt(this.camera.position.x, this.monster.mesh.position.y, this.camera.position.z);
-    this.monster.setJumpscarePose(0.25, 0);
+    this.camera.rotation.set(this.jsBasePitch, this.jsBaseYaw, 0, 'YXZ');
   }
 
   _updateJumpscare(dt) {
     this.jsTime += dt;
-    const t = this.jsTime;
-    const leftDir = new THREE.Vector3(-Math.sin(this.jsTargetLeftYaw), 0, -Math.cos(this.jsTargetLeftYaw));
-
-    this.camera.rotation.order = 'YXZ';
-
-    if (t < 0.85) {
-      // BEAT 1: Dead still at original position & angle, retaining current HUD/buttons/effects untouched
-      this.camera.rotation.y = this.jsBaseYaw;
-      this.camera.rotation.x = this.jsBasePitch;
-      this.camera.rotation.z = 0;
-
-      this.flashlight.position.copy(this.camera.position);
-      const lookDir = new THREE.Vector3(0, 0, -6).applyEuler(this.camera.rotation);
-      this.flashTarget.position.copy(this.camera.position).add(lookDir);
-      this.flashlight.intensity = this.flashlightOn ? 34 : 0;
-      this.flashFill.intensity = this.flashlightOn ? 3.0 : 0;
-    } else if (t < 0.99) {
-      // BEAT 2: SUDDEN PIERCING SHRIEK + VIOLENT WHIP TURN STRAIGHT LEFT!
+    const t = this.jsTime - 0.85;
+    // No motion, warning UI or visible attacker during the opening hold.
+    if (t >= 0) {
       if (!this.jsScreamed) {
         this.jsScreamed = true;
         this.hudEl.classList.add('hidden');
@@ -673,67 +654,39 @@ export class HorrorGame {
         if (this.handFlashlight) this.handFlashlight.visible = false;
         this.audio.playJumpscare();
         this.jumpscareOverlay.classList.remove('hidden');
-        this.scanlineOverlay.classList.add('glitch');
-        if (navigator.vibrate) navigator.vibrate([160, 30, 240, 30, 380]);
       }
 
-      const p = (t - 0.85) / 0.14;
-      const whip = 1 - Math.pow(1 - p, 3);
-      this.camera.rotation.y = this.jsBaseYaw + (this.jsTargetLeftYaw - this.jsBaseYaw) * whip;
-      this.camera.rotation.x = this.jsBasePitch * (1 - whip) + 0.04 * whip;
-      this.camera.rotation.z = (Math.random() - 0.5) * 0.14;
+      const ease = THREE.MathUtils.smoothstep;
+      const quiet = this.jsReducedMotion;
+      const turn = quiet ? 1 : ease(t, 0, 0.38);
+      const strike = quiet ? 0 : ease(t, 0.20, 0.68);
+      const settle = ease(t, 0.68, 0.99);
+      const fade = ease(t, 1.12, 1.60);
+      const yaw = this.jsBaseYaw + this.jsTurn;
+      const dist = quiet ? 1.08 : 1.55 - 0.79 * strike + 0.10 * settle;
+      const pos = this.camera.position;
+      const mesh = this.monster.mesh;
+      mesh.position.set(pos.x - Math.sin(yaw)*dist, pos.y - 2.24, pos.z - Math.cos(yaw)*dist);
+      mesh.rotation.set(0, yaw, 0);
+      this.camera.rotation.set(this.jsBasePitch*(1-turn), this.jsBaseYaw + this.jsTurn*turn,
+        quiet ? 0 : -0.045*Math.sin(Math.PI*turn)*Math.sign(this.jsTurn), 'YXZ');
+      this.monster.setJumpscarePose(0.22 + 0.76*ease(t, 0.18, 0.67) - 0.18*settle, t);
+      this.jsFaceLight.position.set(pos.x + 0.22*Math.cos(yaw), pos.y + 0.15, pos.z - 0.22*Math.sin(yaw));
+      this.jsFaceLight.intensity = 2.2;
+      this.flashlight.intensity = 0;
+      this.flashFill.intensity = 0;
+      this.jumpscareOverlay.style.backgroundColor = `rgba(0,0,0,${fade})`;
 
-      this.monster.setJumpscarePose(whip, t);
-      this.jsFaceLight.position.set(
-        this.camera.position.x + leftDir.x * 0.55,
-        this.camera.position.y + 0.05,
-        this.camera.position.z + leftDir.z * 0.55
-      );
-      this.jsFaceLight.intensity = 20;
-      this.flashlight.intensity = 34;
-    } else if (t < 2.18) {
-      // BEAT 3: BLOODY WIDE-OPEN MAW & CLAWS LUNGE STRAIGHT AT CAMERA!
-      const p = Math.min(1, (t - 0.99) / 0.68);
-      const lungeEase = 1 - Math.pow(1 - p, 2.4);
-      const dist = 1.62 - lungeEase * 1.12;
-
-      this.monster.mesh.position.set(
-        this.camera.position.x + leftDir.x * dist,
-        this.camera.position.y - 2.24 + lungeEase * 0.04,
-        this.camera.position.z + leftDir.z * dist
-      );
-      this.monster.mesh.lookAt(this.camera.position.x, this.monster.mesh.position.y, this.camera.position.z);
-      this.monster.setJumpscarePose(1.0, t);
-
-      this.camera.rotation.y = this.jsTargetLeftYaw + (Math.random() - 0.5) * 0.12;
-      this.camera.rotation.x = 0.04 + (Math.random() - 0.5) * 0.11;
-      this.camera.rotation.z = (Math.random() - 0.5) * 0.24;
-
-      const strobe = Math.sin(t * 68) > 0;
-      this.jsFaceLight.color.setHex(strobe ? 0xffe4e4 : 0xff1e1e);
-      this.jsFaceLight.intensity = strobe ? 24 : 15;
-      this.jsFaceLight.position.set(
-        this.camera.position.x + leftDir.x * Math.max(0.22, dist * 0.5),
-        this.camera.position.y + 0.05,
-        this.camera.position.z + leftDir.z * Math.max(0.22, dist * 0.5)
-      );
-      this.flashlight.intensity = 28;
-      this.flashTarget.position.copy(this.monster.mesh.position).add(new THREE.Vector3(0, 2.2, 0));
-    } else {
-      this.camera.rotation.z = 0;
-      this.scanlineOverlay.classList.remove('glitch');
-      this.jumpscareOverlay.classList.add('hidden');
-      this.dangerOverlay.style.opacity = '0';
-      if (this.jsFaceLight) this.jsFaceLight.intensity = 0;
-
-      if (this.jsDemoMode) {
-        this.returnToMenu();
-      } else {
-        this._showEndScreen(false);
+      if (t >= 1.60) {
+        this.jumpscareOverlay.classList.add('hidden');
+        this.jumpscareOverlay.style.backgroundColor = '';
+        this.dangerOverlay.style.opacity = '0';
+        this.jsFaceLight.intensity = 0;
+        if (this.jsDemoMode) { this.audio.stopAmbient(); this.returnToMenu(); }
+        else this._showEndScreen(false);
+        return;
       }
-      return;
     }
-
     this.film.render(this.scene, this.camera, this.isPeaceful());
   }
 

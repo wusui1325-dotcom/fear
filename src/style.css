@@ -144,7 +144,7 @@ body.peaceful-mode #scanline-overlay { opacity: 0; }
   cursor: pointer;
 }
 
-/* ===== Transparent-Center 3D Jumpscare Bloody Border & Strobe ===== */
+/* ===== Transparent-Center 3D Jumpscare Capture Border ===== */
 #jumpscare-overlay {
   z-index: 30;
   background: transparent;
@@ -154,18 +154,6 @@ body.peaceful-mode #scanline-overlay { opacity: 0; }
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at center, transparent 32%, rgba(165, 8, 8, 0.72) 74%, rgba(35, 0, 0, 0.95) 100%);
-}
-
-.jumpscare-strobe {
-  position: absolute;
-  inset: 0;
-  animation: jsEdgeStrobe 0.08s infinite alternate;
-}
-
-@keyframes jsEdgeStrobe {
-  0% { background: rgba(220, 15, 15, 0.14); }
-  50% { background: rgba(255, 255, 255, 0.12); }
-  100% { background: rgba(0, 0, 0, 0.22); }
 }
 
 /* ===== HUD ===== */
