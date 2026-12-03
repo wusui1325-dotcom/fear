@@ -385,22 +385,34 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   exitLight.position.set(exitPos.x, 2.75, exitPos.z + CELL_SIZE * 0.12);
   levelGroup.add(exitLight);
 
-  // Ceiling Lights (color-coded per wing!)
+  // Ceiling Lights (caged industrial fluorescent troughs color-coded per wing!)
   const flickerLights = [];
-  const tubeGeo = new THREE.BoxGeometry(1.45, 0.08, 0.24);
+  const tubeGeo = new THREE.BoxGeometry(1.42, 0.06, 0.16);
+  const housingGeo = new THREE.BoxGeometry(1.56, 0.07, 0.34);
+  const rodGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.24, 6);
+  const housingMat = new THREE.MeshStandardMaterial({ color: 0x262d30, roughness: 0.65, metalness: 0.72 });
   const maxPointLights = peaceful ? FLUORESCENT_LOCS.length : (quality === 'low' ? 5 : FLUORESCENT_LOCS.length);
   FLUORESCENT_LOCS.forEach((loc, idx) => {
     const p = gridToWorld(loc.gx, loc.gz);
     const tubeColor = peaceful ? 0xf8fafc : loc.color;
+    const fixture = new THREE.Group();
+    fixture.position.set(p.x, WALL_HEIGHT - 0.22, p.z);
+    const housing = new THREE.Mesh(housingGeo, housingMat);
+    housing.position.y = 0.04;
+    const rodL = new THREE.Mesh(rodGeo, housingMat);
+    rodL.position.set(-0.62, 0.14, 0);
+    const rodR = new THREE.Mesh(rodGeo, housingMat);
+    rodR.position.set(0.62, 0.14, 0);
     const tube = new THREE.Mesh(tubeGeo, new THREE.MeshBasicMaterial({ color: tubeColor }));
-    tube.position.set(p.x, WALL_HEIGHT - 0.05, p.z);
-    levelGroup.add(tube);
+    tube.position.y = -0.015;
+    fixture.add(housing, rodL, rodR, tube);
+    levelGroup.add(fixture);
 
     if (idx < maxPointLights) {
       const intensity = peaceful ? 5.2 : (loc.flicker ? 2.4 : 2.0);
       const dist = peaceful ? 26 : 15;
       const pl = new THREE.PointLight(peaceful ? 0xf0f7ff : loc.color, intensity, dist, 1.35);
-      pl.position.set(p.x, WALL_HEIGHT - 0.35, p.z);
+      pl.position.set(p.x, WALL_HEIGHT - 0.38, p.z);
       levelGroup.add(pl);
       flickerLights.push({
         light: pl,
@@ -414,54 +426,179 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   });
 
   // ===== UNIQUE WING ARCHITECTURE & ENVIRONMENTAL STORYTELLING PROPS =====
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.45, metalness: 0.72 });
-  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x262b30, roughness: 0.6, metalness: 0.65 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x525d68, roughness: 0.38, metalness: 0.78 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x22272c, roughness: 0.58, metalness: 0.68 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.78, metalness: 0.08 });
-  const sheetMat = new THREE.MeshStandardMaterial({ color: 0x8b928e, roughness: 0.92 });
-  const rustMat = new THREE.MeshStandardMaterial({ color: 0x5c3424, roughness: 0.75, metalness: 0.45 });
+  const sheetMat = new THREE.MeshStandardMaterial({ color: 0x7a807c, roughness: 0.94 });
+  const bloodSheetMat = new THREE.MeshStandardMaterial({ color: 0x5c3636, roughness: 0.92 });
+  const rustMat = new THREE.MeshStandardMaterial({ color: 0x522e20, roughness: 0.75, metalness: 0.48 });
+  const leatherDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e1918, roughness: 0.75, metalness: 0.08 });
+  const valveRedMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.5, metalness: 0.45 });
+  const cableMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.85, metalness: 0.15 });
 
-  // 1. Operating Theater: Central Stainless Surgical Table + Overhead Surgical Lamp Ring
+  // Helper: Detailed Abandoned Wheelchair
+  const wheelGeo = new THREE.TorusGeometry(0.29, 0.024, 8, 18);
+  const spokeGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.56, 5);
+  const wcSeatGeo = new THREE.BoxGeometry(0.48, 0.05, 0.46);
+  const wcBackGeo = new THREE.BoxGeometry(0.48, 0.52, 0.05);
+  const wcArmGeo = new THREE.BoxGeometry(0.04, 0.04, 0.44);
+  const wcLegGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.44, 6);
+  const addWheelchair = (gx, gz, ox, oz, rotY, tipped = false) => {
+    const wp = gridToWorld(gx, gz);
+    const wc = new THREE.Group();
+    const seat = new THREE.Mesh(wcSeatGeo, leatherDarkMat);
+    seat.position.set(0, 0.48, 0);
+    const back = new THREE.Mesh(wcBackGeo, leatherDarkMat);
+    back.position.set(0, 0.75, -0.22);
+    back.rotation.x = -0.12;
+    wc.add(seat, back);
+    for (const s of [-1, 1]) {
+      const wheel = new THREE.Mesh(wheelGeo, darkMetalMat);
+      wheel.rotation.y = Math.PI / 2;
+      wheel.position.set(s * 0.27, 0.31, -0.05);
+      wc.add(wheel);
+      for (let a = 0; a < 3; a++) {
+        const sp = new THREE.Mesh(spokeGeo, steelMat);
+        sp.position.set(s * 0.27, 0.31, -0.05);
+        sp.rotation.x = (a * Math.PI) / 3;
+        wc.add(sp);
+      }
+      const arm = new THREE.Mesh(wcArmGeo, darkMetalMat);
+      arm.position.set(s * 0.25, 0.68, -0.01);
+      const leg = new THREE.Mesh(wcLegGeo, steelMat);
+      leg.position.set(s * 0.21, 0.24, 0.21);
+      wc.add(arm, leg);
+    }
+    wc.position.set(wp.x + ox, tipped ? 0.28 : 0, wp.z + oz);
+    wc.rotation.y = rotY;
+    if (tipped) wc.rotation.z = 1.28;
+    levelGroup.add(wc);
+  };
+  addWheelchair(13, 20, 0.72, -0.45, -2.55, false); // Lobby silhouette facing player!
+  addWheelchair(4, 9, -0.4, 0.3, 0.85, true);       // Overturned wheelchair in Isolation
+  addWheelchair(12, 11, 0.8, 0.4, -1.2, false);     // Central nursing corridor
+
+  // Helper: Tall Chrome IV Drip Stand with Hanging Bag
+  const ivPoleGeo = new THREE.CylinderGeometry(0.015, 0.018, 1.85, 8);
+  const ivBaseGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.56, 6);
+  const ivBagGeo = new THREE.BoxGeometry(0.11, 0.19, 0.05);
+  const ivBagMat = new THREE.MeshStandardMaterial({ color: 0x8b2323, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.78 });
+  const addIVStand = (gx, gz, ox, oz) => {
+    const wp = gridToWorld(gx, gz);
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(ivPoleGeo, steelMat);
+    pole.position.y = 0.96;
+    const leg1 = new THREE.Mesh(ivBaseGeo, darkMetalMat);
+    leg1.rotation.z = Math.PI / 2;
+    leg1.position.y = 0.06;
+    const leg2 = new THREE.Mesh(ivBaseGeo, darkMetalMat);
+    leg2.rotation.x = Math.PI / 2;
+    leg2.position.y = 0.06;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.018, 0.018), steelMat);
+    bar.position.y = 1.86;
+    const bag = new THREE.Mesh(ivBagGeo, ivBagMat);
+    bag.position.set(0.12, 1.70, 0);
+    g.add(pole, leg1, leg2, bar, bag);
+    g.position.set(wp.x + ox, 0, wp.z + oz);
+    levelGroup.add(g);
+  };
+  addIVStand(11, 20, -0.85, -0.35);
+  addIVStand(4, 3, 1.05, 0.55);
+  addIVStand(5, 11, -0.8, -0.5);
+  addIVStand(13, 15, 0.9, 0.2);
+
+  // Helper: Sagging Broken Ceiling Electrical Cables
+  const addHangingCable = (gx, gz, spanX, spanZ, droop) => {
+    const wp = gridToWorld(gx, gz);
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(wp.x - spanX, WALL_HEIGHT - 0.02, wp.z - spanZ),
+      new THREE.Vector3(wp.x, WALL_HEIGHT - droop, wp.z),
+      new THREE.Vector3(wp.x + spanX, WALL_HEIGHT - 0.02, wp.z + spanZ)
+    );
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.016, 6, false), cableMat);
+    levelGroup.add(cable);
+  };
+  addHangingCable(12, 19, 1.3, 0.2, 0.85);
+  addHangingCable(12, 16, 1.1, -0.4, 0.95);
+  addHangingCable(4, 4, 1.2, 0.5, 0.78);
+  addHangingCable(14, 4, 1.25, -0.2, 0.82);
+  addHangingCable(21, 7, 1.15, 0.3, 0.9);
+
+  // 1. Operating Theater: Articulated Surgical Table, Multi-Pod Lamp & ECG Flatline Monitor
   const surgPos = gridToWorld(4, 3);
-  const opBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.75, 12), steelMat);
-  opBase.position.set(surgPos.x, 0.375, surgPos.z);
-  const opTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.14, 0.92), steelMat);
-  opTop.position.set(surgPos.x, 0.82, surgPos.z);
-  const opLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), darkMetalMat);
-  opLampStem.position.set(surgPos.x, WALL_HEIGHT - 0.55, surgPos.z);
+  const opBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 0.72, 12), steelMat);
+  opBase.position.set(surgPos.x, 0.36, surgPos.z);
+  const opTop = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.12, 0.92), steelMat);
+  opTop.position.set(surgPos.x, 0.78, surgPos.z);
+  const opPad = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.07, 0.82), bloodSheetMat);
+  opPad.position.set(surgPos.x, 0.87, surgPos.z);
+  const opLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.05, 8), darkMetalMat);
+  opLampStem.position.set(surgPos.x, WALL_HEIGHT - 0.52, surgPos.z);
   const opLampRing = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.55, 0.62, 0.12, 16),
-    new THREE.MeshStandardMaterial({ color: 0xd1fae5, emissive: 0x34d399, emissiveIntensity: 0.9 })
+    new THREE.CylinderGeometry(0.56, 0.64, 0.12, 18),
+    new THREE.MeshStandardMaterial({ color: 0x3b4844, roughness: 0.4, metalness: 0.7 })
   );
-  opLampRing.position.set(surgPos.x, WALL_HEIGHT - 1.1, surgPos.z);
-  levelGroup.add(opBase, opTop, opLampStem, opLampRing);
+  opLampRing.position.set(surgPos.x, WALL_HEIGHT - 1.06, surgPos.z);
+  const opLensMat = new THREE.MeshStandardMaterial({ color: 0xd1fae5, emissive: 0x34d399, emissiveIntensity: peaceful ? 0.9 : 0.35 });
+  const opPodGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.04, 10);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + 0.4;
+    const pod = new THREE.Mesh(opPodGeo, opLensMat);
+    pod.position.set(surgPos.x + Math.cos(a) * 0.32, WALL_HEIGHT - 1.12, surgPos.z + Math.sin(a) * 0.32);
+    levelGroup.add(pod);
+  }
+  // ECG Flatline Cart next to surgical table
+  const ecgCart = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.92, 0.44), darkMetalMat);
+  ecgCart.position.set(surgPos.x - 1.25, 0.46, surgPos.z - 0.55);
+  const ecgScreen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.32, 0.34),
+    new THREE.MeshStandardMaterial({ map: textures.ecgScreen, emissiveMap: textures.ecgScreen, emissive: 0x22c55e, emissiveIntensity: 0.75 })
+  );
+  ecgScreen.position.set(surgPos.x - 1.25, 1.08, surgPos.z - 0.55);
+  levelGroup.add(opBase, opTop, opPad, opLampStem, opLampRing, ecgCart, ecgScreen);
 
-  // 2. Cold Morgue: Mortuary Cold-Storage Drawers Wall + Autopsy Slabs
+  // 2. Cold Morgue: Mortuary Vault + Pulled-Out Drawer Unit 04 + Autopsy Slabs
   const morgueWallMat = new THREE.MeshStandardMaterial({ map: textures.morgueDrawers, roughness: 0.45, metalness: 0.65 });
   const drawerUnit = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.6, 0.5), morgueWallMat);
   const morgueNorth = gridToWorld(14, 1);
   drawerUnit.position.set(morgueNorth.x, 1.3, morgueNorth.z - CELL_SIZE * 0.36);
-  levelGroup.add(drawerUnit);
+  // Half-pulled open cold-storage tray with draped bloodstained cloth!
+  const openTray = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.08, 1.55), steelMat);
+  openTray.position.set(morgueNorth.x + 0.92, 1.08, morgueNorth.z - CELL_SIZE * 0.12);
+  const openDrape = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 1.32), bloodSheetMat);
+  openDrape.position.set(morgueNorth.x + 0.92, 1.24, morgueNorth.z - CELL_SIZE * 0.14);
+  levelGroup.add(drawerUnit, openTray, openDrape);
 
-  const slabGeo = new THREE.BoxGeometry(0.95, 0.82, 2.0);
+  const slabGeo = new THREE.BoxGeometry(0.95, 0.12, 2.04);
+  const slabPedGeo = new THREE.BoxGeometry(0.54, 0.76, 1.35);
   [{ gx: 12, gz: 3 }, { gx: 16, gz: 3 }].forEach((s) => {
     const wp = gridToWorld(s.gx, s.gz);
+    const ped = new THREE.Mesh(slabPedGeo, darkMetalMat);
+    ped.position.set(wp.x, 0.38, wp.z);
     const slab = new THREE.Mesh(slabGeo, steelMat);
-    slab.position.set(wp.x, 0.41, wp.z);
-    levelGroup.add(slab);
+    slab.position.set(wp.x, 0.82, wp.z);
+    levelGroup.add(ped, slab);
   });
 
-  // 3. Boiler Room: Giant Rusty Cylindrical Boilers + Overhead Steam Pipes
+  // 3. Boiler Room: Riveted Boilers + Red Handwheel Valves + Overhead Steam Pipes
   const tankGeo = new THREE.CylinderGeometry(0.78, 0.78, 2.6, 16);
+  const capGeo = new THREE.SphereGeometry(0.78, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
   const gaugeGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12);
   const gaugeMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+  const wheelValveGeo = new THREE.TorusGeometry(0.18, 0.025, 6, 14);
   [{ gx: 22, gz: 2 }, { gx: 22, gz: 5 }].forEach((b) => {
     const wp = gridToWorld(b.gx, b.gz);
     const tank = new THREE.Mesh(tankGeo, rustMat);
     tank.position.set(wp.x + 0.35, 1.3, wp.z);
+    const cap = new THREE.Mesh(capGeo, rustMat);
+    cap.position.set(wp.x + 0.35, 2.6, wp.z);
     const gauge = new THREE.Mesh(gaugeGeo, gaugeMat);
     gauge.rotation.z = Math.PI / 2;
     gauge.position.set(wp.x - 0.44, 1.65, wp.z);
-    levelGroup.add(tank, gauge);
+    const valve = new THREE.Mesh(wheelValveGeo, valveRedMat);
+    valve.rotation.y = Math.PI / 2;
+    valve.position.set(wp.x - 0.46, 1.18, wp.z + 0.32);
+    levelGroup.add(tank, cap, gauge, valve);
   });
   const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 16, 10), rustMat);
   pipe.rotation.x = Math.PI / 2;
@@ -469,18 +606,20 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   pipe.position.set(pipeStart.x, WALL_HEIGHT - 0.32, pipeStart.z);
   levelGroup.add(pipe);
 
-  // 4. Director's Office: Executive Mahogany Desk + Warm Desk Lamp + Bookshelves
+  // 4. Director's Office: Executive Mahogany Desk + Banker's Lamp + Bookshelves
   const deskPos = gridToWorld(21, 18);
   const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 1.05), woodMat);
   deskTop.position.set(deskPos.x, 0.78, deskPos.z);
   const deskBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 0.85), woodMat);
   deskBody.position.set(deskPos.x, 0.36, deskPos.z);
+  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.06, 0.34, 8), steelMat);
+  lampStem.position.set(deskPos.x - 0.65, 1.01, deskPos.z);
   const lampShade = new THREE.Mesh(
-    new THREE.ConeGeometry(0.22, 0.24, 12),
-    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    new THREE.ConeGeometry(0.22, 0.22, 12),
+    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xd97706, emissiveIntensity: peaceful ? 0.8 : 0.35 })
   );
-  lampShade.position.set(deskPos.x - 0.65, 1.18, deskPos.z);
-  levelGroup.add(deskTop, deskBody, lampShade);
+  lampShade.position.set(deskPos.x - 0.65, 1.22, deskPos.z);
+  levelGroup.add(deskTop, deskBody, lampStem, lampShade);
 
   // Bookshelf along East wall of Director's Office
   const shelfPos = gridToWorld(23, 18);
@@ -488,61 +627,90 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   shelf.position.set(shelfPos.x + 1.1, 1.25, shelfPos.z);
   levelGroup.add(shelf);
 
-  // 5. Pharmacy Shelves with Glowing Chemical Vials
+  // 5. Pharmacy Shelves with Chemical Vials
   const pharmPos = gridToWorld(2, 16);
   const pShelf = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.2, 2.2), darkMetalMat);
   pShelf.position.set(pharmPos.x - 1.1, 1.1, pharmPos.z);
   levelGroup.add(pShelf);
   const vialGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8);
-  const vialMatA = new THREE.MeshBasicMaterial({ color: 0x34d399 });
-  const vialMatB = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  const vialMatA = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.4 });
+  const vialMatB = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 });
   for (let i = 0; i < 4; i++) {
     const vial = new THREE.Mesh(vialGeo, i % 2 === 0 ? vialMatA : vialMatB);
     vial.position.set(pharmPos.x - 0.9, 1.35, pharmPos.z - 0.65 + i * 0.42);
     levelGroup.add(vial);
   }
 
-  // 6. Entry Lobby Security Counter & Glowing CRT Monitors
+  // 6. Entry Lobby Security Counter & Glowing CRT Surveillance Bank
   const secPos = gridToWorld(10, 22);
-  const secDesk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.75), darkMetalMat);
-  secDesk.position.set(secPos.x, 0.45, secPos.z);
-  const crt = new THREE.Mesh(
-    new THREE.BoxGeometry(0.45, 0.34, 0.32),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x16a34a, emissiveIntensity: 0.75 })
-  );
-  crt.position.set(secPos.x, 1.07, secPos.z);
-  levelGroup.add(secDesk, crt);
+  const secDesk = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.92, 0.82), darkMetalMat);
+  secDesk.position.set(secPos.x, 0.46, secPos.z);
+  const crtMat = new THREE.MeshStandardMaterial({
+    map: textures.ecgScreen,
+    emissiveMap: textures.ecgScreen,
+    emissive: 0x16a34a,
+    emissiveIntensity: 0.72
+  });
+  const crt1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.34), crtMat);
+  crt1.position.set(secPos.x - 0.32, 1.09, secPos.z);
+  crt1.rotation.y = 0.22;
+  const crt2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.34), crtMat);
+  crt2.position.set(secPos.x + 0.30, 1.09, secPos.z - 0.06);
+  crt2.rotation.y = -0.18;
+  levelGroup.add(secDesk, crt1, crt2);
 
-  // 7. Overturned / Creepy Stretchers in Isolation & Corridors
-  const stretcherFrameGeo = new THREE.BoxGeometry(1.5, 0.12, 0.72);
-  const stretcherSheetGeo = new THREE.BoxGeometry(1.42, 0.11, 0.66);
-  [{ gx: 2, gz: 9, tilt: 0.32 }, { gx: 6, gz: 13, tilt: 0 }].forEach((st) => {
+  // 7. Detailed Hospital Gurneys / Stretchers with Wheeled Legs, Rails & Bloodstained Bedding
+  const stretcherFrameGeo = new THREE.BoxGeometry(1.72, 0.09, 0.78);
+  const stretcherSheetGeo = new THREE.BoxGeometry(1.62, 0.13, 0.70);
+  const gurneyLegGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.72, 6);
+  const gurneyRailGeo = new THREE.BoxGeometry(1.42, 0.03, 0.03);
+  const pillowGeo = new THREE.BoxGeometry(0.34, 0.10, 0.48);
+  [
+    { gx: 2, gz: 9, tilt: 0.34, rotY: 0.25 },
+    { gx: 6, gz: 13, tilt: 0, rotY: -0.15 },
+    { gx: 9, gz: 20, tilt: 0, rotY: 1.48 }
+  ].forEach((st) => {
     const wp = gridToWorld(st.gx, st.gz);
     const g = new THREE.Group();
     const fr = new THREE.Mesh(stretcherFrameGeo, darkMetalMat);
-    fr.position.y = 0.72;
-    const mat = new THREE.Mesh(stretcherSheetGeo, sheetMat);
-    mat.position.y = 0.82;
-    g.add(fr, mat);
+    fr.position.y = 0.74;
+    const mat = new THREE.Mesh(stretcherSheetGeo, st.tilt > 0 ? bloodSheetMat : sheetMat);
+    mat.position.y = 0.84;
+    const pillow = new THREE.Mesh(pillowGeo, sheetMat);
+    pillow.position.set(-0.58, 0.94, 0);
+    g.add(fr, mat, pillow);
+    for (const sx of [-0.72, 0.72]) {
+      for (const sz of [-0.32, 0.32]) {
+        const leg = new THREE.Mesh(gurneyLegGeo, steelMat);
+        leg.position.set(sx, 0.36, sz);
+        g.add(leg);
+      }
+    }
+    for (const sz of [-0.38, 0.38]) {
+      const rail = new THREE.Mesh(gurneyRailGeo, steelMat);
+      rail.position.set(0, 0.96, sz);
+      g.add(rail);
+    }
     g.position.set(wp.x, 0, wp.z);
+    g.rotation.y = st.rotY;
     g.rotation.z = st.tilt;
     levelGroup.add(g);
   });
 
-  // 8. Blood Puddles & Trails (environmental horror storytelling!)
+  // 8. Blood Puddles & Smeared Drag Trails (environmental horror storytelling!)
   const bloodMat = new THREE.MeshBasicMaterial({
     map: textures.blood,
     transparent: true,
     depthWrite: false,
-    opacity: 0.88
+    opacity: 0.92
   });
   const bloodGeo = new THREE.PlaneGeometry(1, 1);
   [
-    { gx: 4, gz: 3, s: 2.2 },
-    { gx: 14, gz: 3, s: 1.8 },
+    { gx: 4, gz: 3, s: 2.3 },
+    { gx: 14, gz: 3, s: 1.9 },
     { gx: 12, gz: 16, s: 1.9 },
-    { gx: 5, gz: 11, s: 2.0 },
-    { gx: 12, gz: 19, s: 1.5 },
+    { gx: 5, gz: 11, s: 2.1 },
+    { gx: 12, gz: 19, s: 1.6 },
     { gx: 19, gz: 14, s: 1.7 }
   ].forEach((b) => {
     const wp = gridToWorld(b.gx, b.gz);
@@ -551,6 +719,26 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     m.rotation.z = Math.random() * Math.PI * 2;
     m.scale.set(b.s, b.s, 1);
     m.position.set(wp.x, 0.015, wp.z);
+    levelGroup.add(m);
+  });
+
+  const dragMat = new THREE.MeshBasicMaterial({
+    map: textures.bloodDrag,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.78
+  });
+  const dragGeo = new THREE.PlaneGeometry(1.15, 2.8);
+  [
+    { gx: 12, gz: 20, rot: 0.08 },
+    { gx: 14, gz: 4, rot: 0.02 },
+    { gx: 4, gz: 10, rot: -0.2 }
+  ].forEach((d) => {
+    const wp = gridToWorld(d.gx, d.gz);
+    const m = new THREE.Mesh(dragGeo, dragMat);
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = d.rot;
+    m.position.set(wp.x, 0.014, wp.z);
     levelGroup.add(m);
   });
 

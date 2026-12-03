@@ -625,51 +625,71 @@ export class HorrorAudio {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const vent = kind === 'vent';
+    const whisper = kind === 'whisper';
+    const drag = kind === 'drag';
     const attenuation = 1 / (1 + Math.max(0, distance) * 0.13);
-    const amp = attenuation * (occluded ? 0.48 : 1);
+    const amp = attenuation * (occluded ? 0.52 : 1);
     const bus = ctx.createBiquadFilter();
     bus.type = 'lowpass';
-    bus.frequency.value = occluded ? 400 : 2800;
+    bus.frequency.value = occluded ? 420 : (whisper ? 3400 : 2800);
     const stereo = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
     if (stereo) {
-      stereo.pan.value = Math.max(-0.9, Math.min(0.9, pan * (occluded ? 0.65 : 1)));
+      stereo.pan.value = Math.max(-0.92, Math.min(0.92, pan * (occluded ? 0.7 : 1)));
       bus.connect(stereo);
       stereo.connect(this.master);
     } else {
       bus.connect(this.master);
     }
 
+    const dur = whisper ? 1.05 : drag ? 0.92 : 0.56;
     const noise = ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
     const band = ctx.createBiquadFilter();
     band.type = 'bandpass';
-    band.frequency.setValueAtTime(vent ? 860 : 1250, now);
-    band.frequency.exponentialRampToValueAtTime(vent ? 440 : 570, now + 0.4);
-    band.Q.value = vent ? 0.9 : 2.6;
+    if (whisper) {
+      band.frequency.setValueAtTime(1650, now);
+      band.frequency.exponentialRampToValueAtTime(920, now + 0.45);
+      band.frequency.exponentialRampToValueAtTime(1420, now + 0.95);
+      band.Q.value = 6.2;
+    } else if (drag) {
+      band.frequency.setValueAtTime(420, now);
+      band.frequency.linearRampToValueAtTime(210, now + 0.85);
+      band.Q.value = 3.8;
+    } else {
+      band.frequency.setValueAtTime(vent ? 860 : 1250, now);
+      band.frequency.exponentialRampToValueAtTime(vent ? 440 : 570, now + 0.4);
+      band.Q.value = vent ? 0.9 : 2.6;
+    }
+
     const envelope = ctx.createGain();
     envelope.gain.setValueAtTime(0.0001, now);
-    envelope.gain.linearRampToValueAtTime(amp * (vent ? 0.07 : 0.15), now + (vent ? 0.16 : 0.025));
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.54);
+    const peak = whisper ? 0.11 : drag ? 0.14 : (vent ? 0.07 : 0.15);
+    const attack = whisper ? 0.24 : drag ? 0.18 : (vent ? 0.16 : 0.025);
+    envelope.gain.linearRampToValueAtTime(amp * peak, now + attack);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + dur - 0.02);
     noise.connect(band);
     band.connect(envelope);
     envelope.connect(bus);
 
-    if (!vent) {
-      for (const [offset, frequency, volume] of [[0.014, 298, 0.11], [0.12, 467, 0.045]]) {
+    if (!vent && !whisper) {
+      const tones = drag
+        ? [[0.04, 134, 0.09], [0.28, 118, 0.07]]
+        : [[0.014, 298, 0.11], [0.12, 467, 0.045]];
+      for (const [offset, frequency, volume] of tones) {
         const time = now + offset;
         const ring = ctx.createOscillator();
         const decay = ctx.createGain();
-        ring.type = 'triangle';
+        ring.type = drag ? 'sawtooth' : 'triangle';
         ring.frequency.setValueAtTime(frequency, time);
-        ring.frequency.exponentialRampToValueAtTime(frequency * 0.84, time + 0.21);
+        ring.frequency.exponentialRampToValueAtTime(frequency * 0.82, time + (drag ? 0.42 : 0.21));
         decay.gain.setValueAtTime(0.0001, time);
-        decay.gain.linearRampToValueAtTime(amp * volume, time + 0.009);
-        decay.gain.exponentialRampToValueAtTime(0.0001, time + 0.29);
+        decay.gain.linearRampToValueAtTime(amp * volume, time + 0.015);
+        decay.gain.exponentialRampToValueAtTime(0.0001, time + (drag ? 0.48 : 0.29));
         ring.connect(decay);
         decay.connect(bus);
         ring.onended = () => { ring.disconnect(); decay.disconnect(); };
         ring.start(time);
-        ring.stop(time + 0.31);
+        ring.stop(time + (drag ? 0.5 : 0.31));
       }
     }
 
@@ -680,7 +700,7 @@ export class HorrorAudio {
       bus.disconnect();
       if (stereo) stereo.disconnect();
     };
-    noise.start(now, Math.random(), 0.56);
+    noise.start(now, Math.random() * 0.8, dur);
   }
 
   playDistantCreak() {

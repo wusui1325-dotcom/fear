@@ -86,6 +86,7 @@ export class UnifiedControls {
   }
 
   exitDesktopLock() {
+    this.pointerLocked = false;
     if (document.pointerLockElement && document.exitPointerLock) {
       try { document.exitPointerLock(); } catch (_) {}
     }

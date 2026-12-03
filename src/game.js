@@ -202,44 +202,63 @@ export class HorrorGame {
     window.addEventListener('orientationchange', () => setTimeout(() => this._handleResize(), 120));
   }
 
-  _renderFrame() {
+  _renderFrame(fear = 0) {
     if (this.quality === 'low') {
       this.renderer.render(this.scene, this.camera);
     } else {
-      this.film.render(this.scene, this.camera, this.isPeaceful());
+      this.film.render(this.scene, this.camera, this.isPeaceful(), fear);
     }
   }
 
   _buildHandFlashlight() {
     const group = new THREE.Group();
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.4, metalness: 0.8 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.3, metalness: 0.85 });
-    const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff7db });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x121519, roughness: 0.48, metalness: 0.82 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x1b2026, roughness: 0.72, metalness: 0.45 });
+    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x2c343d, roughness: 0.32, metalness: 0.9 });
+    const switchMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.6, metalness: 0.2 });
+    const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff3d1 });
 
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.021, 0.22, 12), metalMat);
+    // Main anodized barrel + tailcap
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.016, 0.20, 14), bodyMat);
     body.rotation.x = Math.PI / 2;
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.025, 0.06, 12), rimMat);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.095, 14), gripMat);
+    grip.rotation.x = Math.PI / 2;
+    grip.position.z = 0.01;
+    // Cooling heatsink rings near lamp head
+    const finGeo = new THREE.CylinderGeometry(0.023, 0.023, 0.008, 14);
+    for (let i = 0; i < 3; i++) {
+      const fin = new THREE.Mesh(finGeo, bezelMat);
+      fin.rotation.x = Math.PI / 2;
+      fin.position.z = -0.088 - i * 0.014;
+      group.add(fin);
+    }
+    // Tactical click switch
+    const btn = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.008, 0.016), switchMat);
+    btn.position.set(0, 0.019, -0.048);
+    // Flared crenellated bezel head + recessed lens
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.021, 0.048, 14), bezelMat);
     head.rotation.x = Math.PI / 2;
-    head.position.z = -0.13;
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.032, 12), lensMat);
-    lens.position.z = -0.161;
+    head.position.z = -0.145;
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.024, 14), lensMat);
+    lens.position.z = -0.17;
     lens.rotation.y = Math.PI;
 
-    const coneGeo = new THREE.ConeGeometry(0.95, 4.2, 16, 1, true);
+    const coneGeo = new THREE.ConeGeometry(0.88, 4.4, 16, 1, true);
     const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xfff4d6,
+      color: 0xf4ecd8,
       transparent: true,
-      opacity: 0.04,
+      opacity: 0.032,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
     const beamCone = new THREE.Mesh(coneGeo, coneMat);
     beamCone.rotation.x = Math.PI / 2;
-    beamCone.position.z = -2.28;
+    beamCone.position.z = -2.38;
 
-    group.add(body, head, lens, beamCone);
-    group.position.set(0.24, -0.22, -0.34);
+    group.add(body, grip, btn, head, lens, beamCone);
+    group.position.set(0.22, -0.24, -0.36);
+    group.rotation.set(0.04, 0.06, 0);
     group.userData = { lens, beamCone };
     return group;
   }
@@ -281,7 +300,7 @@ export class HorrorGame {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
           if (!m || m === this._flareMat || disposedMats.has(m)) continue;
-          for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+          for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'bumpMap']) {
             const tex = m[key];
             if (tex && !tex.userData?.shared) tex.dispose();
           }
@@ -313,10 +332,10 @@ export class HorrorGame {
       const hemi = new THREE.HemisphereLight(0xf8fafc, 0x475569, 1.35);
       this.scene.add(this.ambientLight, hemi);
     } else {
-      this.scene.background = new THREE.Color(0x050608);
-      this.scene.fog = new THREE.FogExp2(0x050608, 0.046);
-      this.renderer.toneMappingExposure = 1.24;
-      this.ambientLight = new THREE.AmbientLight(0x47505a, 0.22);
+      this.scene.background = new THREE.Color(0x030406);
+      this.scene.fog = new THREE.FogExp2(0x030406, 0.052);
+      this.renderer.toneMappingExposure = 1.2;
+      this.ambientLight = new THREE.AmbientLight(0x3a434d, 0.16);
       this.scene.add(this.ambientLight);
     }
 
@@ -324,11 +343,12 @@ export class HorrorGame {
     applyPhysicalMaterials(this.level, this.quality, peaceful);
     this.wardDoors = buildWardDoors(this.level);
 
-    this.flashlight = new THREE.SpotLight(0xfff6e5, 34, 48, Math.PI / 3.2, 0.58, 1.05);
-    this.flashFill = new THREE.PointLight(0xffefd6, 3.0, 13, 1.3);
+    this.flashlight = new THREE.SpotLight(0xfff4e0, 38, 46, Math.PI / 3.3, 0.62, 1.08);
+    this.flashFill = new THREE.PointLight(0xffedd4, 2.6, 12, 1.35);
     this.flashTarget = new THREE.Object3D();
-    this.jsFaceLight = new THREE.PointLight(0xffd6d6, 0, 5.5, 1.2);
-    this.scene.add(this.flashlight, this.flashFill, this.flashTarget, this.jsFaceLight);
+    this.jsFaceLight = new THREE.PointLight(0xcfdce0, 0, 4.5, 1.8);
+    this.jsRimLight = new THREE.PointLight(0x991b1b, 0, 4.2, 1.7);
+    this.scene.add(this.flashlight, this.flashFill, this.flashTarget, this.jsFaceLight, this.jsRimLight);
     this.flashlight.target = this.flashTarget;
     this.flashlight.castShadow = this.quality !== 'low';
     const shadowSize = this.quality === 'high' ? 1024 : 512;
@@ -724,6 +744,7 @@ export class HorrorGame {
 
     this.audio.stopAmbient();
     if (this.jsFaceLight) this.jsFaceLight.intensity = 0;
+    if (this.jsRimLight) this.jsRimLight.intensity = 0;
 
     this.monster.mesh.visible = false;
     this.camera.rotation.set(this.jsBasePitch, this.jsBaseYaw, 0, 'YXZ');
@@ -752,16 +773,32 @@ export class HorrorGame {
       const settle = ease(t, 0.68, 0.99);
       const fade = ease(t, 1.12, 1.60);
       const yaw = this.jsBaseYaw + this.jsTurn;
-      const dist = quiet ? 1.08 : 1.55 - 0.79 * strike + 0.10 * settle;
+      const dist = quiet ? 1.04 : 1.48 - 0.72 * strike + 0.08 * settle;
       const pos = this.camera.position;
       const mesh = this.monster.mesh;
-      mesh.position.set(pos.x - Math.sin(yaw)*dist, pos.y - 2.24, pos.z - Math.cos(yaw)*dist);
+      mesh.position.set(pos.x - Math.sin(yaw) * dist, pos.y - 2.24, pos.z - Math.cos(yaw) * dist);
       mesh.rotation.set(0, yaw, 0);
-      this.camera.rotation.set(this.jsBasePitch*(1-turn), this.jsBaseYaw + this.jsTurn*turn,
-        quiet ? 0 : -0.045*Math.sin(Math.PI*turn)*Math.sign(this.jsTurn), 'YXZ');
-      this.monster.setJumpscarePose(0.22 + 0.76*ease(t, 0.18, 0.67) - 0.18*settle, t);
-      this.jsFaceLight.position.set(pos.x + 0.22*Math.cos(yaw), pos.y + 0.15, pos.z - 0.22*Math.sin(yaw));
-      this.jsFaceLight.intensity = 2.2;
+      this.camera.rotation.set(this.jsBasePitch * (1 - turn), this.jsBaseYaw + this.jsTurn * turn,
+        quiet ? 0 : -0.055 * Math.sin(Math.PI * turn) * Math.sign(this.jsTurn), 'YXZ');
+      this.monster.setJumpscarePose(0.24 + 0.78 * ease(t, 0.18, 0.67) - 0.16 * settle, t);
+
+      // Dramatic horror under-lighting & crimson rim to carve deep shadows into eye sockets and fangs
+      const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+      const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+      this.jsFaceLight.position.set(
+        pos.x + rightX * 0.34 + fwdX * 0.28,
+        pos.y - 0.18,
+        pos.z + rightZ * 0.34 + fwdZ * 0.28
+      );
+      this.jsFaceLight.intensity = 2.4 + (quiet ? 0 : Math.sin(t * 42) * 0.25);
+      if (this.jsRimLight) {
+        this.jsRimLight.position.set(
+          pos.x - rightX * 0.42 + fwdX * (dist + 0.12),
+          pos.y + 0.28,
+          pos.z - rightZ * 0.42 + fwdZ * (dist + 0.12)
+        );
+        this.jsRimLight.intensity = 3.2;
+      }
       this.flashlight.visible = false;
       this.flashFill.visible = false;
       this.flashlight.intensity = 0;
@@ -773,12 +810,13 @@ export class HorrorGame {
         this.jumpscareOverlay.style.backgroundColor = '';
         this.dangerOverlay.style.opacity = '0';
         this.jsFaceLight.intensity = 0;
+        if (this.jsRimLight) this.jsRimLight.intensity = 0;
         if (this.jsDemoMode) { this.audio.stopAmbient(); this.returnToMenu(); }
         else this._showEndScreen(false);
         return;
       }
     }
-    this._renderFrame();
+    this._renderFrame(t >= 0 ? 1.0 : 0.35);
   }
 
   _triggerVictory() {
@@ -1085,11 +1123,13 @@ export class HorrorGame {
 
     if (!nearby.length) return;
     const { dx, dz, distance, flicker } = nearby[Math.floor(Math.random() * nearby.length)];
+    const roll = Math.random();
+    const kind = roll < 0.28 ? 'whisper' : roll < 0.56 ? 'drag' : (flicker ? 'metal' : 'vent');
     this.audio.playWardCue({
       pan: 0.9 * (dx * rightX + dz * rightZ) / distance,
       distance,
       occluded: !hasLineOfSight(x, z, x + dx, z + dz),
-      kind: flicker ? 'metal' : 'vent'
+      kind
     });
   }
 
@@ -1308,15 +1348,18 @@ export class HorrorGame {
         const sag = Math.pow(Math.max(0, Math.sin(tSec * 2.7) * Math.sin(tSec * 1.1 + 0.4)), 2);
         flMult = 1 - (this.blackoutTimer > 0 ? 0.8 : 0.55) * sag;
       }
-      this.flashlight.intensity = (peaceful ? 14 : 34) * flMult;
-      this.flashFill.intensity = (peaceful ? 1.2 : 3.0) * flMult;
+      if (!peaceful && terror > 0.45) {
+        flMult *= 1 - 0.18 * terror * Math.pow(Math.max(0, Math.sin(tSec * 29.0) * Math.sin(tSec * 13.7)), 4);
+      }
+      this.flashlight.intensity = (peaceful ? 14 : 38) * flMult;
+      this.flashFill.intensity = (peaceful ? 1.2 : 2.6) * flMult;
     }
 
     if (this.handFlashlight) {
       this.handFlashlight.visible = !this.hiddenLocker;
-      const swayX = move.moving ? Math.cos(this.bobTime * 0.5) * 0.015 : Math.sin(tSec * 1.4) * 0.003;
-      const swayY = move.moving ? Math.abs(Math.sin(this.bobTime)) * 0.017 : Math.cos(tSec * 1.2) * 0.003;
-      this.handFlashlight.position.set(0.24 + swayX, -0.22 - swayY, -0.34);
+      const swayX = move.moving ? Math.cos(this.bobTime * 0.5) * 0.013 : Math.sin(tSec * 1.35) * 0.0025;
+      const swayY = move.moving ? Math.abs(Math.sin(this.bobTime)) * 0.015 : Math.cos(tSec * 1.15) * 0.0025;
+      this.handFlashlight.position.set(0.22 + swayX, -0.24 - swayY, -0.36);
       this.handFlashlight.userData.lens.visible = lightActive;
       this.handFlashlight.userData.beamCone.visible = lightActive && !peaceful;
     }
@@ -1484,6 +1527,6 @@ export class HorrorGame {
       this._lastRadarDraw = now;
       this._drawRadar(mDist, tSec);
     }
-    this._renderFrame();
+    this._renderFrame(terror);
   }
 }

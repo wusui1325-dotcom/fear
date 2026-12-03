@@ -1,6 +1,6 @@
 import { doorBlocksSight } from './physical-ward.js';
 import { hearingRadius, sightStrength } from './ward-rules.js';
-import { buildPatient, posePatient } from './patient-rig.js';
+import { buildPatient, posePatient, updateMouthTendons } from './patient-rig.js';
 import {
   CELL_SIZE,
   MONSTER_SPAWN,
@@ -47,11 +47,18 @@ export class TheHollow {
 
   setJumpscarePose(jawOpen, t) {
     posePatient(this, 0, 0);
-    this.jawGroup.rotation.x = .12 + jawOpen * .88;
-    this.headGroup.rotation.set(-.08, .055 * Math.sin(t*3), -.10);
+    const quiver = Math.sin(t * 36) * 0.035;
+    this.jawGroup.rotation.x = 0.14 + jawOpen * 0.94 + quiver;
+    updateMouthTendons(this);
+    this.headGroup.rotation.set(
+      -0.06 + Math.sin(t * 14) * 0.025,
+      0.065 * Math.sin(t * 3.8),
+      -0.14 + Math.sin(t * 19) * 0.03
+    );
     for (const arm of this.limbs) {
-      arm.shoulder.rotation.set(-1.38 - jawOpen*.19, 0, arm.s*.22);
-      arm.elbow.rotation.x = -.27;
+      arm.shoulder.rotation.set(-1.42 - jawOpen * 0.22, -arm.s * 0.18, arm.s * 0.14);
+      arm.elbow.rotation.x = -0.34;
+      arm.hand.rotation.set(-0.25, 0, -arm.s * 0.22);
     }
   }
 
