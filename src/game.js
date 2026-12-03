@@ -243,31 +243,40 @@ export class HorrorGame {
     lens.position.z = -0.17;
     lens.rotation.y = Math.PI;
 
-    const coneGeo = new THREE.ConeGeometry(0.75, 3.6, 20, 1, true);
-    const coneCanvas = document.createElement('canvas');
-    coneCanvas.width = 16;
-    coneCanvas.height = 128;
-    const cctx = coneCanvas.getContext('2d');
-    const cg = cctx.createLinearGradient(0, 0, 0, 128);
-    cg.addColorStop(0.0, 'rgba(255,255,255,0.0)');
-    cg.addColorStop(0.18, 'rgba(255,255,255,0.38)');
-    cg.addColorStop(0.65, 'rgba(255,255,255,0.08)');
-    cg.addColorStop(1.0, 'rgba(255,255,255,0.0)');
-    cctx.fillStyle = cg;
-    cctx.fillRect(0, 0, 16, 128);
-    const coneAlpha = new THREE.CanvasTexture(coneCanvas);
-    const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xf4ecd8,
-      alphaMap: coneAlpha,
+    const coneGeo = new THREE.ConeGeometry(0.68, 3.2, 24, 1, true);
+    const coneMat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.14,
-      side: THREE.DoubleSide,
       depthWrite: false,
-      blending: THREE.AdditiveBlending
+      side: THREE.FrontSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { color: { value: new THREE.Color(0xf4ecd8) } },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        void main() {
+          vUv = uv;
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormalView = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }`,
+      fragmentShader: `
+        uniform vec3 color;
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
+        void main() {
+          // Soft axial fade (zero at far rim vUv.y=0 and at lens vUv.y=1) + soft Fresnel edge fade
+          float axial = smoothstep(0.0, 0.55, vUv.y) * smoothstep(1.0, 0.82, vUv.y);
+          float edge = pow(abs(dot(normalize(vNormalView), normalize(vViewDir))), 2.2);
+          float alpha = axial * edge * 0.085;
+          gl_FragColor = vec4(color, alpha);
+        }`
     });
     const beamCone = new THREE.Mesh(coneGeo, coneMat);
     beamCone.rotation.x = Math.PI / 2;
-    beamCone.position.z = -2.0;
+    beamCone.position.z = -1.78;
 
     group.add(body, grip, btn, head, lens, beamCone);
     group.position.set(0.22, -0.24, -0.36);

@@ -43,6 +43,13 @@ function createSculptedHeadGeo(isMask = false) {
         sy = Math.max(sy, -0.058 + jag);
         sz *= 0.94;
       }
+
+      // Hollow out static lower-front mouth region on skull so the unhinging jaw opens into a dark abyss
+      if (!isMask && y < -0.16 && Math.abs(x) < 0.72) {
+        const mouthFactor = Math.min(1, (-0.16 - y) / 0.35) * (1 - Math.abs(x) / 0.75);
+        sz -= mouthFactor * 0.135;
+        sy = Math.max(sy, -0.115);
+      }
     }
 
     // Slight organic cranial asymmetry for uncanny dread
@@ -258,7 +265,7 @@ export function buildPatient(owner) {
   noseVoid.castShadow = false;
 
   // Deep pitch-black throat abyss recessed BEHIND the upper & lower dental arches
-  const gullet = oval(head, voidMat, 0, -0.088, 0.038, 0.088, 0.088, 0.058);
+  const gullet = oval(head, voidMat, 0, -0.092, 0.055, 0.092, 0.088, 0.058);
   gullet.castShadow = false;
 
   // Torn bloody upper lip ridge + glistening wet gums + 12 jagged upper fangs
