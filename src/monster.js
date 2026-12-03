@@ -2,6 +2,7 @@ import { doorBlocksSight } from './physical-ward.js';
 import { hearingRadius, sightStrength } from './ward-rules.js';
 import { buildPatient, posePatient } from './patient-rig.js';
 import {
+  CELL_SIZE,
   MONSTER_SPAWN,
   PATROL_WAYPOINTS,
   findGridPath,
@@ -92,12 +93,16 @@ export class TheHollow {
     const dx = pPos.x - this.position.x;
     const dz = pPos.z - this.position.z;
     const distToPlayer = Math.hypot(dx, dz);
+    const pYaw = playerState.yaw || 0;
+    const pan = distToPlayer > 0.01
+      ? 0.9 * ((-dx) * Math.cos(pYaw) + (-dz) * (-Math.sin(pYaw))) / distToPlayer
+      : 0;
 
     for (const fl of activeFlares) {
       if (this.position.distanceTo(fl.position) < 4.2 && !fl.stunnedMonster) {
         fl.stunnedMonster = true;
         this.stunFromFlare(4.5);
-        audio.playMonsterGrowl(0.85);
+        audio.playMonsterGrowl(0.85, pan, false);
       }
     }
 
@@ -151,7 +156,7 @@ export class TheHollow {
       audio.playChaseSting();
       if (navigator.vibrate) navigator.vibrate([80, 40, 140]);
     } else if (prevState === 'PATROL' && this.state === 'INVESTIGATE') {
-      audio.playMonsterGrowl(Math.max(0.25, 1 - distToPlayer / 24));
+      audio.playMonsterGrowl(Math.max(0.25, 1 - distToPlayer / 24), pan, !clear);
     }
 
     const speedBoost = 1 + this.escalation * 0.065;
@@ -188,17 +193,17 @@ export class TheHollow {
       this._followPath(speed, dt);
     }
 
-    const travel = Math.hypot(this.position.x-lastX, this.position.z-lastZ);
+    const travel = Math.hypot(this.position.x - lastX, this.position.z - lastZ);
     if (posePatient(this, dt, travel)) {
       const prox = Math.max(0, 1 - distToPlayer / 24);
-      if (prox > .04) audio.playMonsterStep(prox);
+      if (prox > .04) audio.playMonsterStep(prox, pan, !clear);
     }
 
     this.growlTimer -= dt;
     if (this.growlTimer <= 0) {
       this.growlTimer = (this.state === 'CHASE' ? 3.5 : 7.0) + Math.random() * 5;
       const prox = Math.max(0, 1 - distToPlayer / 26);
-      if (prox > 0.08) audio.playMonsterGrowl(prox);
+      if (prox > 0.08) audio.playMonsterGrowl(prox, pan, !clear);
     }
 
     this.mesh.position.copy(this.position);
@@ -212,13 +217,14 @@ export class TheHollow {
   _followPath(speed, dt) {
     if (!this.path.length) return false;
     const nextCell = this.path[0];
-    const target = gridToWorld(nextCell.gx, nextCell.gz);
-    const d = Math.hypot(target.x - this.position.x, target.z - this.position.z);
+    const tx = (nextCell.gx + 0.5) * CELL_SIZE;
+    const tz = (nextCell.gz + 0.5) * CELL_SIZE;
+    const d = Math.hypot(tx - this.position.x, tz - this.position.z);
     if (d < 0.25) {
       this.path.shift();
       return this.path.length > 0;
     }
-    this._moveToward(target.x, target.z, speed, dt);
+    this._moveToward(tx, tz, speed, dt);
     return true;
   }
 
@@ -226,7 +232,8 @@ export class TheHollow {
     // A closed barrier delays pursuit; the creature must force it open.
     for (const door of this.doors || []) {
       if (door.openness < 0.85 &&
-          Math.hypot(this.position.x - door.position.x, this.position.z - door.position.z) < 2.4) {
+          Math.abs(this.position.x - door.position.x) < 1.75 &&
+          Math.abs(this.position.z - door.position.z) < 2.2) {
         door.target = 1;
         return;
       }

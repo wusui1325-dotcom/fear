@@ -967,3 +967,47 @@ body.touch-mode.no-hints-mode .hud-vitals {
   .menu-card { padding: 16px 20px; max-height: 92dvh; overflow-y: auto; }
   .game-title { font-size: 30px; }
 }
+
+/* Safari backdrop-filter consistency */
+.radar-wrap,
+.hud-vitals,
+.tbtn,
+.screen-modal {
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Low-quality mode: bypass expensive GPU backdrop blurs on mobile */
+body.low-quality .hud-objective-box,
+body.low-quality .radar-wrap,
+body.low-quality .hud-vitals,
+body.low-quality .tbtn,
+body.low-quality .screen-modal {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Keyboard accessibility focus rings */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  #scanline-overlay.glitch,
+  .emf-row.danger .emf-label,
+  .toast-msg {
+    animation: none;
+  }
+  .cell-dot,
+  .crosshair-dot,
+  .vital-fill,
+  .tbtn,
+  #vignette-overlay,
+  #danger-overlay,
+  .threat-arc-wrap {
+    transition: none;
+  }
+}

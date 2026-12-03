@@ -88,50 +88,58 @@ export function hasLineOfSight(x1, z1, x2, z2) {
   return true;
 }
 
+const _bfsGridCount = GRID_W * GRID_H;
+const _bfsVisited = new Uint32Array(_bfsGridCount);
+const _bfsParent = new Int16Array(_bfsGridCount);
+const _bfsQueue = new Int16Array(_bfsGridCount);
+const _bfsDirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+let _bfsStamp = 0;
+
 export function findGridPath(startGx, startGz, goalGx, goalGz) {
   if (startGx === goalGx && startGz === goalGz) return [];
-  if (isWall(goalGx, goalGz)) return [];
+  if (isWall(startGx, startGz) || isWall(goalGx, goalGz)) return [];
 
-  const visited = new Uint8Array(GRID_W * GRID_H);
-  const parent = new Int16Array(GRID_W * GRID_H).fill(-1);
-  const queue = new Int16Array(GRID_W * GRID_H);
+  if (++_bfsStamp >= 0x7fffffff) {
+    _bfsVisited.fill(0);
+    _bfsStamp = 1;
+  }
+  const stamp = _bfsStamp;
   let head = 0;
   let tail = 0;
 
   const startIdx = startGz * GRID_W + startGx;
   const goalIdx = goalGz * GRID_W + goalGx;
-  visited[startIdx] = 1;
-  queue[tail++] = startIdx;
-
-  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  _bfsVisited[startIdx] = stamp;
+  _bfsParent[startIdx] = -1;
+  _bfsQueue[tail++] = startIdx;
 
   while (head < tail) {
-    const cur = queue[head++];
+    const cur = _bfsQueue[head++];
     if (cur === goalIdx) break;
     const cx = cur % GRID_W;
     const cz = (cur - cx) / GRID_W;
 
     for (let d = 0; d < 4; d++) {
-      const nx = cx + dirs[d][0];
-      const nz = cz + dirs[d][1];
+      const nx = cx + _bfsDirs[d][0];
+      const nz = cz + _bfsDirs[d][1];
       if (nx < 0 || nz < 0 || nx >= GRID_W || nz >= GRID_H) continue;
       if (MAP_GRID[nz][nx] === '#') continue;
       const nIdx = nz * GRID_W + nx;
-      if (visited[nIdx]) continue;
-      visited[nIdx] = 1;
-      parent[nIdx] = cur;
-      queue[tail++] = nIdx;
+      if (_bfsVisited[nIdx] === stamp) continue;
+      _bfsVisited[nIdx] = stamp;
+      _bfsParent[nIdx] = cur;
+      _bfsQueue[tail++] = nIdx;
     }
   }
 
-  if (!visited[goalIdx]) return [];
+  if (_bfsVisited[goalIdx] !== stamp) return [];
   const path = [];
   let cur = goalIdx;
   while (cur !== startIdx && cur !== -1) {
     const cx = cur % GRID_W;
     const cz = (cur - cx) / GRID_W;
     path.push({ gx: cx, gz: cz });
-    cur = parent[cur];
+    cur = _bfsParent[cur];
   }
   path.reverse();
   return path;
@@ -264,15 +272,10 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   const levelGroup = new THREE.Group();
   scene.add(levelGroup);
 
-  const floorTex = textures.floor.clone();
-  floorTex.needsUpdate = true;
-  floorTex.repeat.set(GRID_W, GRID_H);
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8, metalness: 0.1 });
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x202628, roughness: 0.8, metalness: 0.1 });
 
-  const ceilTex = textures.ceiling.clone();
-  ceilTex.needsUpdate = true;
-  ceilTex.repeat.set(GRID_W, GRID_H);
-  const ceilMat = new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 0.92, metalness: 0.05 });
+  textures.ceiling.repeat.set(GRID_W, GRID_H);
+  const ceilMat = new THREE.MeshStandardMaterial({ map: textures.ceiling, roughness: 0.92, metalness: 0.05 });
 
   const totalW = GRID_W * CELL_SIZE;
   const totalH = GRID_H * CELL_SIZE;
@@ -328,9 +331,12 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     marks.setMatrixAt(index, markPose.matrix);
     marks.setColorAt(index, markTint.setHex(tint).multiplyScalar(0.66 + wear * 0.28));
   });
+  marks.instanceMatrix.needsUpdate = true;
+  if (marks.instanceColor) marks.instanceColor.needsUpdate = true;
+  marks.computeBoundingSphere();
   levelGroup.add(marks);
 
-  // Zone-specific instanced walls (6 distinct architectural styles, only 6 draw calls!)
+  // Zone-specific instanced walls (6 distinct architectural zones, only 6 draw calls!)
   const zoneBuckets = { corridor: [], surgery: [], morgue: [], boiler: [], office: [], isolation: [] };
   for (let gz = 0; gz < GRID_H; gz++) {
     for (let gx = 0; gx < GRID_W; gx++) {
@@ -345,17 +351,19 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   Object.entries(zoneBuckets).forEach(([zone, coords]) => {
     if (coords.length === 0) return;
     const mat = new THREE.MeshStandardMaterial({
-      map: textures.walls[zone] || textures.walls.corridor,
+      color: 0x3b403e,
       roughness: zone === 'boiler' ? 0.65 : 0.84,
       metalness: zone === 'boiler' ? 0.45 : 0.08
     });
     const inst = new THREE.InstancedMesh(wallGeo, mat, coords.length);
+    inst.userData.wallZone = zone;
     coords.forEach((c, i) => {
       dummy.position.set((c.gx + 0.5) * CELL_SIZE, WALL_HEIGHT / 2, (c.gz + 0.5) * CELL_SIZE);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     });
     inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
     levelGroup.add(inst);
   });
 
@@ -379,14 +387,12 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
 
   // Ceiling Lights (color-coded per wing!)
   const flickerLights = [];
+  const tubeGeo = new THREE.BoxGeometry(1.45, 0.08, 0.24);
   const maxPointLights = peaceful ? FLUORESCENT_LOCS.length : (quality === 'low' ? 5 : FLUORESCENT_LOCS.length);
   FLUORESCENT_LOCS.forEach((loc, idx) => {
     const p = gridToWorld(loc.gx, loc.gz);
     const tubeColor = peaceful ? 0xf8fafc : loc.color;
-    const tube = new THREE.Mesh(
-      new THREE.BoxGeometry(1.45, 0.08, 0.24),
-      new THREE.MeshBasicMaterial({ color: tubeColor })
-    );
+    const tube = new THREE.Mesh(tubeGeo, new THREE.MeshBasicMaterial({ color: tubeColor }));
     tube.position.set(p.x, WALL_HEIGHT - 0.05, p.z);
     levelGroup.add(tube);
 
@@ -436,22 +442,23 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   drawerUnit.position.set(morgueNorth.x, 1.3, morgueNorth.z - CELL_SIZE * 0.36);
   levelGroup.add(drawerUnit);
 
+  const slabGeo = new THREE.BoxGeometry(0.95, 0.82, 2.0);
   [{ gx: 12, gz: 3 }, { gx: 16, gz: 3 }].forEach((s) => {
     const wp = gridToWorld(s.gx, s.gz);
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.82, 2.0), steelMat);
+    const slab = new THREE.Mesh(slabGeo, steelMat);
     slab.position.set(wp.x, 0.41, wp.z);
     levelGroup.add(slab);
   });
 
   // 3. Boiler Room: Giant Rusty Cylindrical Boilers + Overhead Steam Pipes
+  const tankGeo = new THREE.CylinderGeometry(0.78, 0.78, 2.6, 16);
+  const gaugeGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12);
+  const gaugeMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
   [{ gx: 22, gz: 2 }, { gx: 22, gz: 5 }].forEach((b) => {
     const wp = gridToWorld(b.gx, b.gz);
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 2.6, 16), rustMat);
+    const tank = new THREE.Mesh(tankGeo, rustMat);
     tank.position.set(wp.x + 0.35, 1.3, wp.z);
-    const gauge = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.18, 0.08, 12),
-      new THREE.MeshBasicMaterial({ color: 0xf97316 })
-    );
+    const gauge = new THREE.Mesh(gaugeGeo, gaugeMat);
     gauge.rotation.z = Math.PI / 2;
     gauge.position.set(wp.x - 0.44, 1.65, wp.z);
     levelGroup.add(tank, gauge);
@@ -486,11 +493,11 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   const pShelf = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.2, 2.2), darkMetalMat);
   pShelf.position.set(pharmPos.x - 1.1, 1.1, pharmPos.z);
   levelGroup.add(pShelf);
+  const vialGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8);
+  const vialMatA = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+  const vialMatB = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
   for (let i = 0; i < 4; i++) {
-    const vial = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8),
-      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x34d399 : 0x38bdf8 })
-    );
+    const vial = new THREE.Mesh(vialGeo, i % 2 === 0 ? vialMatA : vialMatB);
     vial.position.set(pharmPos.x - 0.9, 1.35, pharmPos.z - 0.65 + i * 0.42);
     levelGroup.add(vial);
   }
@@ -507,12 +514,14 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   levelGroup.add(secDesk, crt);
 
   // 7. Overturned / Creepy Stretchers in Isolation & Corridors
+  const stretcherFrameGeo = new THREE.BoxGeometry(1.5, 0.12, 0.72);
+  const stretcherSheetGeo = new THREE.BoxGeometry(1.42, 0.11, 0.66);
   [{ gx: 2, gz: 9, tilt: 0.32 }, { gx: 6, gz: 13, tilt: 0 }].forEach((st) => {
     const wp = gridToWorld(st.gx, st.gz);
     const g = new THREE.Group();
-    const fr = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.72), darkMetalMat);
+    const fr = new THREE.Mesh(stretcherFrameGeo, darkMetalMat);
     fr.position.y = 0.72;
-    const mat = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.11, 0.66), sheetMat);
+    const mat = new THREE.Mesh(stretcherSheetGeo, sheetMat);
     mat.position.y = 0.82;
     g.add(fr, mat);
     g.position.set(wp.x, 0, wp.z);
@@ -527,6 +536,7 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     depthWrite: false,
     opacity: 0.88
   });
+  const bloodGeo = new THREE.PlaneGeometry(1, 1);
   [
     { gx: 4, gz: 3, s: 2.2 },
     { gx: 14, gz: 3, s: 1.8 },
@@ -536,9 +546,10 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     { gx: 19, gz: 14, s: 1.7 }
   ].forEach((b) => {
     const wp = gridToWorld(b.gx, b.gz);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(b.s, b.s), bloodMat);
+    const m = new THREE.Mesh(bloodGeo, bloodMat);
     m.rotation.x = -Math.PI / 2;
     m.rotation.z = Math.random() * Math.PI * 2;
+    m.scale.set(b.s, b.s, 1);
     m.position.set(wp.x, 0.015, wp.z);
     levelGroup.add(m);
   });
@@ -550,6 +561,7 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
     { gx: 4,  gz: 1,  wallDir: 'N', idx: 1 }, // Surgery: NO FACE
     { gx: 12, gz: 7,  wallDir: 'N', idx: 2 }  // Upper hall: HIDE
   ];
+  const graffitiGeo = new THREE.PlaneGeometry(2.5, 1.25);
   graffitiSpots.forEach((g) => {
     const wp = gridToWorld(g.gx, g.gz);
     const mat = new THREE.MeshBasicMaterial({
@@ -557,7 +569,7 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
       transparent: true,
       depthWrite: false
     });
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.25), mat);
+    const plane = new THREE.Mesh(graffitiGeo, mat);
     const off = CELL_SIZE * 0.485;
     if (g.wallDir === 'N') { plane.position.set(wp.x, 1.7, wp.z - off); plane.rotation.y = 0; }
     if (g.wallDir === 'S') { plane.position.set(wp.x, 1.7, wp.z + off); plane.rotation.y = Math.PI; }
@@ -572,12 +584,14 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
   const lockerFrontMat = new THREE.MeshStandardMaterial({ map: textures.locker, roughness: 0.55, metalness: 0.6 });
   const lockerMats = [lockerBodyMat, lockerBodyMat, lockerBodyMat, lockerBodyMat, lockerFrontMat, lockerBodyMat];
   const ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+  const lockerGeo = new THREE.BoxGeometry(0.95, 2.25, 0.8);
+  const ledGeo = new THREE.BoxGeometry(0.34, 0.06, 0.06);
 
   LOCKER_SPECS.forEach((spec, idx) => {
     const wp = gridToWorld(spec.gx, spec.gz);
     const group = new THREE.Group();
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.25, 0.8), lockerMats);
-    const led = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.06), ledMat);
+    const mesh = new THREE.Mesh(lockerGeo, lockerMats);
+    const led = new THREE.Mesh(ledGeo, ledMat);
     led.position.set(0, 1.04, 0.42);
     group.add(mesh, led);
 
@@ -620,9 +634,10 @@ export function buildWardLevel(scene, textures, quality = 'medium', peaceful = f
 
   // 4 Unique Story Parts (each with distinct shape & color!)
   const pedMat = new THREE.MeshStandardMaterial({ color: 0x262d34, roughness: 0.6, metalness: 0.6 });
+  const pedGeo = new THREE.BoxGeometry(0.62, 0.78, 0.62);
   PART_SPECS.forEach((spec) => {
     const wp = gridToWorld(spec.gx, spec.gz);
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.62), pedMat);
+    const ped = new THREE.Mesh(pedGeo, pedMat);
     ped.position.set(wp.x, 0.39, wp.z);
     levelGroup.add(ped);
 

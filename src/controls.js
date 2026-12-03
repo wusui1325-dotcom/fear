@@ -50,6 +50,7 @@ export class UnifiedControls {
       this.joyY = 0;
       this.joySprint = false;
       this.touchSprint = false;
+      this.btnSprint?.classList.remove('active');
       this.joyTouchId = null;
       this.lookTouchId = null;
       this._resetStickVisual();
@@ -143,6 +144,22 @@ export class UnifiedControls {
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.joyX = 0;
+      this.joyY = 0;
+      this.joySprint = false;
+      this.joyTouchId = null;
+      this.lookTouchId = null;
+      this._resetStickVisual();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.enabled) {
+        this.cb.onVisibilityHide?.();
+      }
     });
 
     this.canvas.addEventListener('click', () => {

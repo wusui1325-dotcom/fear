@@ -42,6 +42,42 @@ export class HorrorAudio {
     }
   }
 
+  suspend() {
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resume() {
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  _createSpatialBus(pan = 0, occluded = false) {
+    const ctx = this.ctx;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = occluded ? 380 : 4200;
+    const stereo = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    if (stereo) {
+      stereo.pan.value = Math.max(-0.9, Math.min(0.9, pan * (occluded ? 0.65 : 1)));
+      filter.connect(stereo);
+      stereo.connect(this.master);
+    } else {
+      filter.connect(this.master);
+    }
+    return {
+      input: filter,
+      disconnect: () => {
+        try { filter.disconnect(); } catch (_) {}
+        if (stereo) {
+          try { stereo.disconnect(); } catch (_) {}
+        }
+      }
+    };
+  }
+
   startAmbient(peaceful = false) {
     this.init();
     if (!this.ctx || this.running) return;
@@ -61,7 +97,7 @@ export class HorrorAudio {
       hFilter.connect(hGain);
       hGain.connect(this.master);
       hiss.start(now);
-      this.ambientNodes = [hiss, hGain];
+      this.ambientNodes = [hiss, hFilter, hGain];
       return;
     }
 
@@ -113,7 +149,7 @@ export class HorrorAudio {
     hGain.connect(this.master);
     hiss.start(now);
 
-    this.ambientNodes = [osc1, osc2, lfo, hiss, gain, hGain];
+    this.ambientNodes = [osc1, osc2, lfo, lfoGain, filter, hiss, hFilter, gain, hGain];
   }
 
   stopAmbient() {
@@ -171,26 +207,32 @@ export class HorrorAudio {
     src.start(now, Math.random(), 0.52);
   }
 
-  playMonsterStep(proximity) {
+  playMonsterStep(proximity, pan = 0, occluded = false) {
     if (!this.ctx || this.muted || proximity <= 0.02) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
+    const bus = this._createSpatialBus(pan, occluded);
     osc.type = 'sine';
     osc.frequency.setValueAtTime(76 + Math.random() * 12, now);
     osc.frequency.exponentialRampToValueAtTime(24, now + 0.24);
 
-    const vol = Math.min(0.5, proximity * 0.46);
+    const vol = Math.min(0.5, proximity * 0.46) * (occluded ? 0.68 : 1);
     gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
 
     osc.connect(gain);
-    gain.connect(this.master);
+    gain.connect(bus.input);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+      bus.disconnect();
+    };
     osc.start(now);
     osc.stop(now + 0.27);
   }
 
-  playMonsterGrowl(proximity = 0.5) {
+  playMonsterGrowl(proximity = 0.5, pan = 0, occluded = false) {
     if (!this.ctx || this.muted || proximity <= 0.04) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -198,6 +240,7 @@ export class HorrorAudio {
     const modGain = this.ctx.createGain();
     const filter = this.ctx.createBiquadFilter();
     const gain = this.ctx.createGain();
+    const bus = this._createSpatialBus(pan, occluded);
 
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(92 + Math.random() * 20, now);
@@ -210,17 +253,25 @@ export class HorrorAudio {
     modGain.connect(osc.frequency);
 
     filter.type = 'bandpass';
-    filter.frequency.value = 310;
+    filter.frequency.value = occluded ? 220 : 310;
     filter.Q.value = 3.2;
 
-    const amp = Math.min(0.35, 0.05 + proximity * 0.3);
+    const amp = Math.min(0.35, 0.05 + proximity * 0.3) * (occluded ? 0.62 : 1);
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(amp, now + 0.22);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(this.master);
+    gain.connect(bus.input);
+    osc.onended = () => {
+      osc.disconnect();
+      mod.disconnect();
+      modGain.disconnect();
+      filter.disconnect();
+      gain.disconnect();
+      bus.disconnect();
+    };
     osc.start(now);
     mod.start(now);
     osc.stop(now + 1.3);

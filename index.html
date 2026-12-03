@@ -60,16 +60,16 @@
         <div class="hud-top-right">
           <div class="hud-timer" id="hud-timer">00:00</div>
           <div class="hud-top-btns">
-            <button id="btn-map-toggle" class="hud-icon-btn" title="Radar [M]" aria-label="Radar">
+            <button id="btn-map-toggle" type="button" class="hud-icon-btn" title="Radar [M]" aria-label="Radar">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12 L18 7"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
             </button>
-            <button id="btn-mute" class="hud-icon-btn" title="Audio" aria-label="Audio">
+            <button id="btn-mute" type="button" class="hud-icon-btn" title="Audio" aria-label="Audio" aria-pressed="false">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path id="mute-waves" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
             </button>
-            <button id="btn-fullscreen" class="hud-icon-btn" title="Fullscreen" aria-label="Fullscreen">
+            <button id="btn-fullscreen" type="button" class="hud-icon-btn" title="Fullscreen" aria-label="Fullscreen">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
             </button>
-            <button id="btn-pause" class="hud-icon-btn" title="Pause [ESC]" aria-label="Pause">
+            <button id="btn-pause" type="button" class="hud-icon-btn" title="Pause [ESC]" aria-label="Pause">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
             </button>
           </div>
@@ -99,7 +99,7 @@
       </button>
 
       <!-- Narrative / Status Subtitles -->
-      <div id="toast-msg" class="toast-msg hidden"></div>
+      <div id="toast-msg" class="toast-msg hidden" role="status" aria-live="polite"></div>
 
       <!-- Bottom Vitals + Flare Counter -->
       <div class="hud-vitals">
@@ -136,25 +136,25 @@
 
         <div class="touch-actions">
           <div class="touch-top-action-row">
-            <button id="tbtn-flare" class="tbtn tbtn-flare" aria-label="Flare">
+            <button id="tbtn-flare" type="button" class="tbtn tbtn-flare" aria-label="Flare">
               <span class="flare-badge" id="tbtn-flare-cnt">2</span>
               <span data-i18n="btnFlare">信號彈</span>
             </button>
-            <button id="tbtn-interact" class="tbtn tbtn-interact" aria-label="Interact">
+            <button id="tbtn-interact" type="button" class="tbtn tbtn-interact" aria-label="Interact">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
               <span data-i18n="btnInteract">互動</span>
             </button>
           </div>
           <div class="touch-action-row">
-            <button id="tbtn-light" class="tbtn tbtn-small active" aria-label="Flashlight">
+            <button id="tbtn-light" type="button" class="tbtn tbtn-small active" aria-label="Flashlight">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/></svg>
               <span data-i18n="btnLight">電筒</span>
             </button>
-            <button id="tbtn-crouch" class="tbtn tbtn-small" aria-label="Crouch">
+            <button id="tbtn-crouch" type="button" class="tbtn tbtn-small" aria-label="Crouch">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="3"/><path d="M7 20l2-5 3 2 3-2 2 5"/><path d="M9 13h6"/></svg>
               <span data-i18n="btnCrouch">蹲下</span>
             </button>
-            <button id="tbtn-sprint" class="tbtn tbtn-small" aria-label="Sprint">
+            <button id="tbtn-sprint" type="button" class="tbtn tbtn-small" aria-label="Sprint">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               <span data-i18n="btnSprint">衝刺</span>
             </button>
@@ -164,12 +164,12 @@
     </div>
 
     <!-- Title / Start Screen -->
-    <div id="menu-screen" class="screen-modal">
+    <div id="menu-screen" class="screen-modal" role="dialog" aria-modal="true" aria-label="Main Menu">
       <div class="menu-bg-glow"></div>
       <div class="menu-card">
         <div class="menu-top-row">
           <span class="menu-badge">ST. JUDE SANATORIUM · B3</span>
-          <button id="btn-lang" class="chip-btn">EN / 繁中</button>
+          <button id="btn-lang" type="button" class="chip-btn">EN / 繁中</button>
         </div>
 
         <h1 class="game-title">WARD 09</h1>
@@ -181,19 +181,19 @@
         <div class="menu-section">
           <div class="section-label" data-i18n="selectDifficulty">選擇模式與難度</div>
           <div class="diff-grid" id="diff-grid">
-            <button class="diff-btn diff-peaceful" data-diff="peaceful">
+            <button type="button" class="diff-btn diff-peaceful" data-diff="peaceful">
               <strong data-i18n="diffPeaceful">和平 (全亮)</strong>
               <span data-i18n="diffPeacefulSub">無怪物 · 全場照明自由探索</span>
             </button>
-            <button class="diff-btn" data-diff="story">
+            <button type="button" class="diff-btn" data-diff="story">
               <strong data-i18n="diffStory">探索</strong>
               <span data-i18n="diffStorySub">較低威脅 · 沉浸劇情</span>
             </button>
-            <button class="diff-btn active" data-diff="normal">
+            <button type="button" class="diff-btn active" data-diff="normal">
               <strong data-i18n="diffNormal">噩夢</strong>
               <span data-i18n="diffNormalSub">標準追獵 · 推薦遊玩</span>
             </button>
-            <button class="diff-btn" data-diff="abyss">
+            <button type="button" class="diff-btn" data-diff="abyss">
               <strong data-i18n="diffAbyss">深淵</strong>
               <span data-i18n="diffAbyssSub">極速感知 · 極限逃生</span>
             </button>
@@ -201,8 +201,8 @@
         </div>
 
         <div class="menu-actions">
-          <button id="btn-start" class="primary-btn" data-i18n="btnStart">進入第九病房</button>
-          <button id="btn-demo-scare" class="demo-scare-btn" data-i18n="btnDemoScare">被抓演出演示（高能預警）</button>
+          <button id="btn-start" type="button" class="primary-btn" data-i18n="btnStart">進入第九病房</button>
+          <button id="btn-demo-scare" type="button" class="demo-scare-btn" data-i18n="btnDemoScare">被抓演出演示（高能預警）</button>
         </div>
 
         <div class="menu-footer">
@@ -213,9 +213,9 @@
     </div>
 
     <!-- Pause / Settings Modal -->
-    <div id="pause-screen" class="screen-modal hidden">
+    <div id="pause-screen" class="screen-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title-heading">
       <div class="menu-card compact-card">
-        <h2 class="modal-title" data-i18n="pauseTitle">已暫停</h2>
+        <h2 id="pause-title-heading" class="modal-title" data-i18n="pauseTitle">已暫停</h2>
 
         <div class="setting-row">
           <label for="opt-sens" data-i18n="optSens">視角靈敏度</label>
@@ -242,24 +242,24 @@
         </div>
 
         <div class="modal-btn-stack">
-          <button id="btn-resume" class="primary-btn" data-i18n="btnResume">繼續逃離</button>
-          <button id="btn-restart-pause" class="secondary-btn" data-i18n="btnRestart">重新開始</button>
-          <button id="btn-quit" class="ghost-btn" data-i18n="btnMainMenu">返回主畫面</button>
+          <button id="btn-resume" type="button" class="primary-btn" data-i18n="btnResume">繼續逃離</button>
+          <button id="btn-restart-pause" type="button" class="secondary-btn" data-i18n="btnRestart">重新開始</button>
+          <button id="btn-quit" type="button" class="ghost-btn" data-i18n="btnMainMenu">返回主畫面</button>
         </div>
       </div>
     </div>
 
     <!-- Lore Note Reader Modal -->
-    <div id="note-screen" class="screen-modal hidden">
+    <div id="note-screen" class="screen-modal hidden" role="dialog" aria-modal="true" aria-labelledby="note-title">
       <div class="note-paper">
         <div class="note-header" id="note-title">病歷殘頁 #01</div>
         <div class="note-body" id="note-body"></div>
-        <button id="btn-close-note" class="primary-btn" data-i18n="btnCloseNote">收起檔案</button>
+        <button id="btn-close-note" type="button" class="primary-btn" data-i18n="btnCloseNote">收起檔案</button>
       </div>
     </div>
 
     <!-- End Game Screen -->
-    <div id="end-screen" class="screen-modal hidden">
+    <div id="end-screen" class="screen-modal hidden" role="dialog" aria-modal="true" aria-labelledby="end-title">
       <div class="menu-card compact-card">
         <div class="end-badge" id="end-badge">ESCAPED</div>
         <h2 class="modal-title" id="end-title">成功逃離第九病房</h2>
@@ -268,8 +268,8 @@
         <div class="stats-grid" id="end-stats"></div>
 
         <div class="modal-btn-stack">
-          <button id="btn-play-again" class="primary-btn" data-i18n="btnPlayAgain">再次挑戰</button>
-          <button id="btn-end-menu" class="secondary-btn" data-i18n="btnMainMenu">返回主畫面</button>
+          <button id="btn-play-again" type="button" class="primary-btn" data-i18n="btnPlayAgain">再次挑戰</button>
+          <button id="btn-end-menu" type="button" class="secondary-btn" data-i18n="btnMainMenu">返回主畫面</button>
         </div>
       </div>
     </div>

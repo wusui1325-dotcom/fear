@@ -14,6 +14,7 @@ function finalizeTex(canvas, repeatX = 1, repeatY = 1, transparent = false) {
   tex.wrapT = transparent ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   tex.anisotropy = 4;
+  tex.userData.shared = true;
   return tex;
 }
 
@@ -28,78 +29,6 @@ function addGrime(ctx, w, h, count = 360, darkAlpha = 0.06) {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
-}
-
-function addDrips(ctx, w, startY, count = 16, color = 'rgba(32,14,10,0.42)') {
-  for (let i = 0; i < count; i++) {
-    const x = Math.random() * w;
-    const len = 35 + Math.random() * 140;
-    const g = ctx.createLinearGradient(x, startY, x, startY + len);
-    g.addColorStop(0, color);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x, startY, 2 + Math.random() * 4, len);
-  }
-}
-
-function makeWallVariant(upperColor, lowerColor, trimColor, style = 'tile') {
-  const c = makeCanvas(512, 512);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = upperColor;
-  ctx.fillRect(0, 0, 512, 286);
-  ctx.fillStyle = lowerColor;
-  ctx.fillRect(0, 286, 512, 226);
-
-  addGrime(ctx, 512, 512, 420, 0.065);
-
-  if (style === 'tile') {
-    ctx.strokeStyle = 'rgba(10,14,14,0.72)';
-    ctx.lineWidth = 2;
-    for (let y = 286; y <= 512; y += 37) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
-    }
-    for (let x = 0; x <= 512; x += 64) {
-      ctx.beginPath(); ctx.moveTo(x, 286); ctx.lineTo(x, 512); ctx.stroke();
-    }
-  } else if (style === 'wood') {
-    ctx.strokeStyle = 'rgba(18,10,6,0.65)';
-    ctx.lineWidth = 3;
-    for (let x = 0; x <= 512; x += 48) {
-      ctx.beginPath(); ctx.moveTo(x, 286); ctx.lineTo(x, 512); ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(60,34,18,0.4)';
-    ctx.strokeRect(24, 310, 464, 178);
-  } else if (style === 'metal') {
-    ctx.strokeStyle = 'rgba(10,10,12,0.8)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(4, 4, 248, 250);
-    ctx.strokeRect(260, 4, 248, 250);
-    ctx.strokeRect(4, 260, 248, 248);
-    ctx.strokeRect(260, 260, 248, 248);
-    // Rivets
-    ctx.fillStyle = 'rgba(160,110,75,0.45)';
-    for (let rx = 20; rx < 500; rx += 60) {
-      ctx.beginPath(); ctx.arc(rx, 20, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(rx, 276, 4, 0, Math.PI * 2); ctx.fill();
-    }
-  } else if (style === 'padded') {
-    // Scratched isolation wall
-    ctx.strokeStyle = 'rgba(24,18,12,0.55)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 45; i++) {
-      const sx = Math.random() * 480;
-      const sy = 120 + Math.random() * 280;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + (Math.random() - 0.5) * 35, sy + 18 + Math.random() * 30);
-      ctx.stroke();
-    }
-  }
-
-  ctx.fillStyle = trimColor;
-  ctx.fillRect(0, 280, 512, 12);
-  addDrips(ctx, 512, 290, 18);
-  return finalizeTex(c, 1, 1);
 }
 
 function makeGraffitiTex(text, sub = '') {
@@ -157,35 +86,7 @@ function makeBloodPuddleTex() {
 }
 
 export function createProceduralTextures() {
-  // Zone-specific walls so every wing is immediately recognizable!
-  const wallCorridor = makeWallVariant('#3b403e', '#262d2c', '#181a19', 'tile');
-  const wallSurgery  = makeWallVariant('#384d46', '#1f3630', '#12211d', 'tile');
-  const wallMorgue   = makeWallVariant('#2d3947', '#1a2430', '#0f1620', 'tile');
-  const wallBoiler   = makeWallVariant('#3d2c24', '#261a15', '#17100c', 'metal');
-  const wallOffice   = makeWallVariant('#3a332b', '#2b1d14', '#1b110a', 'wood');
-  const wallIsolation = makeWallVariant('#474233', '#2e2a1f', '#1c1912', 'padded');
-
-  // Floor
-  const floorC = makeCanvas(512, 512);
-  const fCtx = floorC.getContext('2d');
-  fCtx.fillStyle = '#1e2224';
-  fCtx.fillRect(0, 0, 512, 512);
-  const ts = 64;
-  for (let gx = 0; gx < 8; gx++) {
-    for (let gy = 0; gy < 8; gy++) {
-      fCtx.fillStyle = (gx + gy) % 2 === 0 ? '#202628' : '#1a1f21';
-      fCtx.fillRect(gx * ts, gy * ts, ts, ts);
-    }
-  }
-  addGrime(fCtx, 512, 512, 520, 0.07);
-  fCtx.strokeStyle = 'rgba(8,10,11,0.65)';
-  fCtx.lineWidth = 2;
-  for (let p = 0; p <= 512; p += ts) {
-    fCtx.beginPath(); fCtx.moveTo(p, 0); fCtx.lineTo(p, 512); fCtx.stroke();
-    fCtx.beginPath(); fCtx.moveTo(0, p); fCtx.lineTo(512, p); fCtx.stroke();
-  }
-
-  // Ceiling
+  // Ceiling (floor & walls use locally hosted CC0 photographic PBR maps)
   const ceilC = makeCanvas(512, 512);
   const cCtx = ceilC.getContext('2d');
   cCtx.fillStyle = '#181b1e';
@@ -279,15 +180,6 @@ export function createProceduralTextures() {
   }
 
   return {
-    walls: {
-      corridor: wallCorridor,
-      surgery: wallSurgery,
-      morgue: wallMorgue,
-      boiler: wallBoiler,
-      office: wallOffice,
-      isolation: wallIsolation
-    },
-    floor: finalizeTex(floorC, 1, 1),
     ceiling: finalizeTex(ceilC, 1, 1),
     locker: finalizeTex(lockC, 1, 1),
     exitDoor: finalizeTex(exitC, 1, 1),
