@@ -114,10 +114,10 @@ export function applyPhysicalMaterials(level, quality, peaceful) {
         if (!isWall(x + dx, z + dz)) continue;
         pieces.push([p.x + dx * 1.56, p.z + dz * 1.56, dx !== 0]);
       }
-      // Structural ceiling cross-beams every 2 cells along corridors & large halls
-      if ((wL && wR) || ((x + z) % 3 === 0 && (wL || wR))) {
+      // Structural ceiling cross-beams anchored wall-to-wall across corridors
+      if (wL && wR) {
         beams.push([p.x, p.z, false]);
-      } else if ((wU && wD) || ((x + z) % 3 === 0 && (wU || wD))) {
+      } else if (wU && wD) {
         beams.push([p.x, p.z, true]);
       }
       // Corner wall pilasters where two walls meet

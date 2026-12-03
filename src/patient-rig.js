@@ -236,73 +236,81 @@ export function buildPatient(owner) {
     // Bloody puncture ring around temple bolt
     oval(head, wetGoreMat, s * 0.158, 0.082, 0.055, 0.016, 0.028, 0.028);
 
-    // Deep pitch-black hollowed eye socket cavity + tiny unblinking pinpoint predator eye deep inside
-    const socketVoid = oval(head, voidMat, s * 0.068, 0.066, 0.128, 0.044, 0.034, 0.028);
+    // Deep pitch-black hollowed eye socket cavity + haunting recessed predator eye staring out of the void
+    const socketVoid = oval(head, voidMat, s * 0.068, 0.066, 0.122, 0.044, 0.035, 0.022);
     socketVoid.rotation.z = s * 0.22;
-    socketVoid.rotation.y = s * 0.25;
-    // Recessed dark sclera shadow + eerie pinpoint reflection deep in the void
-    const pupil = oval(head, eyePinMat, s * 0.065, 0.064, 0.149, 0.0065, 0.0065, 0.005);
-    pupil.castShadow = false;
+    socketVoid.rotation.y = s * 0.22;
+    socketVoid.castShadow = false;
+    // Recessed bloodshot eyeball tucked deep inside the dark socket with tiny unblinking pinpoint pupil
+    const eyeball = oval(head, new THREE.MeshStandardMaterial({ color: 0x3b1818, roughness: 0.2, metalness: 0.1 }), s * 0.068, 0.064, 0.138, 0.017, 0.017, 0.012);
+    eyeball.castShadow = false;
+    const irisRing = oval(head, new THREE.MeshBasicMaterial({ color: 0xd9a86c }), s * 0.067, 0.064, 0.149, 0.0085, 0.0085, 0.004);
+    irisRing.castShadow = false;
+    const pupilCore = oval(head, voidMat, s * 0.067, 0.064, 0.153, 0.0038, 0.0038, 0.003);
+    pupilCore.castShadow = false;
+    // Tiny wet specular glint dot in the dark eye
+    const eyeGlint = oval(head, eyePinMat, s * 0.064, 0.067, 0.155, 0.0022, 0.0022, 0.002);
+    eyeGlint.castShadow = false;
   }
 
   // Hollow skeletal nasal aperture
-  const noseVoid = oval(head, voidMat, 0, 0.002, 0.155, 0.014, 0.024, 0.018);
+  const noseVoid = oval(head, voidMat, 0, 0.002, 0.154, 0.014, 0.024, 0.014);
   noseVoid.castShadow = false;
 
-  // Deep pitch-black throat abyss behind upper & lower jaws
-  const gullet = oval(head, voidMat, 0, -0.075, 0.075, 0.105, 0.098, 0.095);
+  // Deep pitch-black throat abyss recessed BEHIND the upper & lower dental arches
+  const gullet = oval(head, voidMat, 0, -0.088, 0.038, 0.088, 0.088, 0.058);
   gullet.castShadow = false;
 
-  // Upper glistening bloody gum arch + 12 jagged upper fangs
-  const upperGum = mesh(head, new THREE.TorusGeometry(0.082, 0.019, 8, 16, Math.PI), wetGoreMat, 0, -0.044, 0.074);
+  // Torn bloody upper lip ridge + glistening wet gums + 12 jagged upper fangs
+  const upperGum = mesh(head, new THREE.TorusGeometry(0.088, 0.021, 8, 18, Math.PI), wetGoreMat, 0, -0.044, 0.072);
   upperGum.rotation.x = Math.PI / 2;
   upperGum.rotation.z = Math.PI;
   for (let i = 0; i < 12; i++) {
     const frac = (i + 0.5) / 12;
-    const ang = -Math.PI * 0.44 + frac * Math.PI * 0.88;
+    const ang = -Math.PI * 0.45 + frac * Math.PI * 0.90;
     const isCanine = i === 2 || i === 9;
     const tooth = mesh(head, toothGeo, toothMat,
-      Math.sin(ang) * 0.084,
-      -0.064 - (isCanine ? 0.009 : (i % 2) * 0.004),
-      0.078 + Math.cos(ang) * 0.084
+      Math.sin(ang) * 0.089,
+      -0.066 - (isCanine ? 0.011 : (i % 2) * 0.004),
+      0.076 + Math.cos(ang) * 0.089
     );
-    tooth.scale.set(isCanine ? 1.15 : 0.88, isCanine ? 1.45 : 0.95 + (i % 3) * 0.16, 0.95);
-    tooth.rotation.x = Math.PI + 0.14;
-    tooth.rotation.z = (i - 5.5) * 0.035;
+    tooth.scale.set(isCanine ? 1.18 : 0.88, isCanine ? 1.55 : 1.0 + (i % 3) * 0.18, 0.95);
+    tooth.rotation.x = Math.PI + 0.12;
+    tooth.rotation.z = (i - 5.5) * 0.032;
   }
 
-  // Unhinging lower jaw (rotates wide open past human anatomy!)
-  const jaw = owner.jawGroup = joint(head, 0, -0.045, 0.025);
-  const lowerJawBone = oval(jaw, skinMat, 0, -0.088, 0.076, 0.108, 0.058, 0.098);
-  lowerJawBone.scale.set(0.108, 0.062, 0.102);
-  // Broken porcelain chin shard bolted to lower jaw
-  const chinShard = oval(jaw, maskMat, -0.022, -0.102, 0.125, 0.078, 0.042, 0.045);
-  chinShard.rotation.z = -0.14;
-  // Glistening bloody lower gums + 10 jagged upward-pointing teeth
-  const lowerGum = mesh(jaw, new THREE.TorusGeometry(0.078, 0.017, 8, 16, Math.PI), wetGoreMat, 0, -0.068, 0.058);
+  // Unhinging lower jaw (rotates wide open past human anatomy, fully in front of the black gullet!)
+  const jaw = owner.jawGroup = joint(head, 0, -0.042, 0.032);
+  const lowerJawBone = oval(jaw, skinMat, 0, -0.098, 0.088, 0.106, 0.056, 0.092);
+  lowerJawBone.scale.set(0.106, 0.058, 0.092);
+  // Fractured bloodstained porcelain chin shard bolted to lower jaw
+  const chinShard = oval(jaw, maskMat, -0.016, -0.108, 0.142, 0.076, 0.038, 0.036);
+  chinShard.rotation.z = -0.1;
+  // Glistening bloody lower gums + 10 sharp upward-pointing fangs
+  const lowerGum = mesh(jaw, new THREE.TorusGeometry(0.084, 0.019, 8, 18, Math.PI), wetGoreMat, 0, -0.074, 0.068);
   lowerGum.rotation.x = Math.PI / 2;
   lowerGum.rotation.z = Math.PI;
   for (let i = 0; i < 10; i++) {
     const frac = (i + 0.5) / 10;
-    const ang = -Math.PI * 0.42 + frac * Math.PI * 0.84;
+    const ang = -Math.PI * 0.43 + frac * Math.PI * 0.86;
     const isCanine = i === 1 || i === 8;
     const tooth = mesh(jaw, toothGeo, toothMat,
-      Math.sin(ang) * 0.078,
-      -0.046 + (isCanine ? 0.008 : (i % 2) * 0.003),
-      0.062 + Math.cos(ang) * 0.078
+      Math.sin(ang) * 0.084,
+      -0.048 + (isCanine ? 0.010 : (i % 2) * 0.004),
+      0.072 + Math.cos(ang) * 0.084
     );
-    tooth.scale.set(isCanine ? 1.1 : 0.82, isCanine ? 1.38 : 0.9 + ((i + 1) % 3) * 0.15, 0.92);
-    tooth.rotation.x = -0.16;
+    tooth.scale.set(isCanine ? 1.15 : 0.86, isCanine ? 1.48 : 0.96 + ((i + 1) % 3) * 0.16, 0.94);
+    tooth.rotation.x = -0.14;
     tooth.rotation.z = -(i - 4.5) * 0.03;
   }
 
-  // Stretched dark bloody flesh tendons bridging upper cheeks to unhinged lower jaw
+  // Stretched glistening dark-crimson flesh tendons tucked cleanly inside the jaw corners
   owner.mouthTendons = [];
   for (const s of [-1, 1]) {
-    for (let k = 0; k < 3; k++) {
-      const td = mesh(head, tendonGeo, wetGoreMat, s * (0.072 + k * 0.014), -0.07, 0.105 - k * 0.018);
-      td.scale.set(0.85, 0.06, 0.85);
-      td.rotation.z = s * (0.12 + k * 0.08);
+    for (let k = 0; k < 2; k++) {
+      const td = mesh(head, tendonGeo, wetGoreMat, s * (0.068 + k * 0.012), -0.076, 0.096 - k * 0.014);
+      td.scale.set(0.65, 0.055, 0.65);
+      td.rotation.z = -s * (0.08 + k * 0.06);
       owner.mouthTendons.push({ mesh: td, side: s, idx: k });
     }
   }

@@ -243,18 +243,31 @@ export class HorrorGame {
     lens.position.z = -0.17;
     lens.rotation.y = Math.PI;
 
-    const coneGeo = new THREE.ConeGeometry(0.88, 4.4, 16, 1, true);
+    const coneGeo = new THREE.ConeGeometry(0.75, 3.6, 20, 1, true);
+    const coneCanvas = document.createElement('canvas');
+    coneCanvas.width = 16;
+    coneCanvas.height = 128;
+    const cctx = coneCanvas.getContext('2d');
+    const cg = cctx.createLinearGradient(0, 0, 0, 128);
+    cg.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+    cg.addColorStop(0.18, 'rgba(255,255,255,0.38)');
+    cg.addColorStop(0.65, 'rgba(255,255,255,0.08)');
+    cg.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    cctx.fillStyle = cg;
+    cctx.fillRect(0, 0, 16, 128);
+    const coneAlpha = new THREE.CanvasTexture(coneCanvas);
     const coneMat = new THREE.MeshBasicMaterial({
       color: 0xf4ecd8,
+      alphaMap: coneAlpha,
       transparent: true,
-      opacity: 0.032,
+      opacity: 0.14,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
     const beamCone = new THREE.Mesh(coneGeo, coneMat);
     beamCone.rotation.x = Math.PI / 2;
-    beamCone.position.z = -2.38;
+    beamCone.position.z = -2.0;
 
     group.add(body, grip, btn, head, lens, beamCone);
     group.position.set(0.22, -0.24, -0.36);
@@ -333,9 +346,9 @@ export class HorrorGame {
       this.scene.add(this.ambientLight, hemi);
     } else {
       this.scene.background = new THREE.Color(0x030406);
-      this.scene.fog = new THREE.FogExp2(0x030406, 0.052);
-      this.renderer.toneMappingExposure = 1.2;
-      this.ambientLight = new THREE.AmbientLight(0x3a434d, 0.16);
+      this.scene.fog = new THREE.FogExp2(0x030406, 0.048);
+      this.renderer.toneMappingExposure = 1.24;
+      this.ambientLight = new THREE.AmbientLight(0x3e4954, 0.24);
       this.scene.add(this.ambientLight);
     }
 
@@ -343,8 +356,8 @@ export class HorrorGame {
     applyPhysicalMaterials(this.level, this.quality, peaceful);
     this.wardDoors = buildWardDoors(this.level);
 
-    this.flashlight = new THREE.SpotLight(0xfff4e0, 38, 46, Math.PI / 3.3, 0.62, 1.08);
-    this.flashFill = new THREE.PointLight(0xffedd4, 2.6, 12, 1.35);
+    this.flashlight = new THREE.SpotLight(0xfff4e0, peaceful ? 14 : 52, 48, Math.PI / 2.8, 0.72, 1.05);
+    this.flashFill = new THREE.PointLight(0xffedd4, peaceful ? 1.2 : 3.2, 13, 1.3);
     this.flashTarget = new THREE.Object3D();
     this.jsFaceLight = new THREE.PointLight(0xcfdce0, 0, 4.5, 1.8);
     this.jsRimLight = new THREE.PointLight(0x991b1b, 0, 4.2, 1.7);
@@ -364,6 +377,10 @@ export class HorrorGame {
     this.playerPos.set(spawn.x, 0, spawn.z);
     this.eyeHeight = 1.65;
     this.camera.position.set(spawn.x, this.eyeHeight, spawn.z);
+    // Snap flashlight & target straight ahead from frame 0 so the beam never starts pointed at origin
+    this.flashlight.position.copy(this.camera.position);
+    this.flashTarget.position.set(spawn.x, this.eyeHeight - 0.15, spawn.z - 6);
+    this.flashFill.position.set(spawn.x, this.eyeHeight, spawn.z - 0.6);
     this.controls.yaw = 0;
     this.controls.pitch = 0;
     this.monster = peaceful ? null : new TheHollow(this.scene, this.difficulty);
@@ -430,6 +447,13 @@ export class HorrorGame {
     this._updateObjectiveUI();
     this._updateFlareUI();
     this._updateEmfUI(Infinity, 'PATROL');
+    this.barBattery.style.width = '100%';
+    this.barBattery.classList.remove('low');
+    this.valBattery.textContent = peaceful ? '∞' : '100%';
+    this.barStamina.style.width = '100%';
+    this.barStamina.classList.remove('boost');
+    this.valStamina.textContent = '100%';
+    this.hudStance.textContent = peaceful ? this.t().stancePeaceful : '';
     if (!noHints) {
       this.showToast(peaceful ? this.t().toastStartPeaceful : this.t().toastStart, 4.5);
     }
@@ -1351,8 +1375,8 @@ export class HorrorGame {
       if (!peaceful && terror > 0.45) {
         flMult *= 1 - 0.18 * terror * Math.pow(Math.max(0, Math.sin(tSec * 29.0) * Math.sin(tSec * 13.7)), 4);
       }
-      this.flashlight.intensity = (peaceful ? 14 : 38) * flMult;
-      this.flashFill.intensity = (peaceful ? 1.2 : 2.6) * flMult;
+      this.flashlight.intensity = (peaceful ? 14 : 52) * flMult;
+      this.flashFill.intensity = (peaceful ? 1.2 : 3.2) * flMult;
     }
 
     if (this.handFlashlight) {
